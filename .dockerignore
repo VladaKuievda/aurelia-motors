@@ -1,0 +1,21 @@
+
+# Залежності
+node_modules
+
+# Результати збірки
+dist
+
+# Історія Git
+.git
+
+# Локальні конфігурації
+.env
+.env.local
+.env.*.local
+
+# Логи
+*.log
+
+# Службові файли
+.DS_Store
+Thumbs.db

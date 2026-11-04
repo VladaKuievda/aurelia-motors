@@ -1,16 +1,111 @@
-# React + Vite
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+# AURELIA MOTORS
 
-Currently, two official plugins are available:
+AURELIA MOTORS — навчальний вебзастосунок
+преміального автосалону, розроблений
+із використанням ReactJS та Vite.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Призначення
 
-## React Compiler
+Застосунок демонструє каталог преміальних
+автомобілів із відображенням основної інформації
+про кожну модель.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Використані технології
 
-## Expanding the ESLint configuration
+- ReactJS
+- JavaScript
+- Vite
+- HTML5
+- CSS3
+- ESLint
+- Git
+- Docker та Docker Compose
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Структура проєкту
+
+- `src/components/` — повторно використовувані компоненти.
+- `src/data/` — демонстраційні дані автомобілів.
+- `src/pages/` — компоненти сторінок.
+- `docs/` — проєктна документація.
+- `Dockerfile` — інструкції створення Docker-образу.
+- `compose.yaml` — конфігурація Docker Compose.
+
+## Локальний запуск
+
+Для встановлення залежностей:
+
+```bash
+npm ci
+```
+
+Для запуску сервера розроблення:
+
+```bash
+npm run dev
+```
+
+Адреса: http://localhost:5173/
+
+## Перевірка коду
+
+```bash
+npm run lint
+```
+
+## Створення збірки
+
+```bash
+npm run build
+```
+
+## Перегляд збірки
+
+```bash
+npm run preview -- --port 4173
+```
+
+Адреса: http://localhost:4173/
+
+## Запуск у Docker
+
+Переконайтеся, що Docker Desktop запущений.
+
+```bash
+docker compose up --build
+```
+
+Адреса: http://localhost:5173/
+
+Перевірка контейнера:
+
+```bash
+docker compose ps
+```
+
+Зупинка контейнера:
+
+```bash
+docker compose down
+```
+
+## Поточна функціональність
+
+- Відображення каталогу автомобілів.
+- Повторне використання компонента CarCard.
+- Передавання даних через props.
+- Відображення цін та статусів доступності.
+- Адаптивне оформлення інтерфейсу.
+
+## Подальший розвиток
+
+У наступних лабораторних роботах планується
+розширення компонентної архітектури,
+реалізація маршрутизації, форм, керування станом,
+асинхронної роботи з даними та тестування.
+
+## Примітка
+
+Інформація про автомобілі та їхні ціни
+є демонстраційною і використовується
+в навчальних цілях.
