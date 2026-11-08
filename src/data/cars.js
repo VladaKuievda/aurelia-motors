@@ -11,7 +11,7 @@ export const cars = [
     brand: "Porsche",
     model: "911 Carrera GTS",
     year: 2025,
-    price: 195000,
+    price: 185000,
     available: true
   },
   {
