@@ -1,15 +1,19 @@
+
 /*
  * Головна сторінка AURELIA MOTORS.
- * Отримує дані автомобілів і формує
- * каталог за допомогою компонента CarCard.
+ * Містить головний банер, каталог автомобілів
+ * та демонстраційну секцію AURELIA ATELIER.
  */
 
+import CarList from "../components/catalog/CarList";
 import { cars } from "../data/cars";
-import CarCard from "../components/CarCard";
+import AtelierPreview from "../components/atelier/AtelierPreview";
 
 function HomePage() {
   return (
-    <main className="home-page">
+    <div className="home-page">
+
+      {/* Головний банер */}
       <section className="hero">
         <p className="hero-subtitle">
           EXCLUSIVE AUTOMOTIVE COLLECTION
@@ -27,6 +31,7 @@ function HomePage() {
         </a>
       </section>
 
+      {/* Каталог автомобілів */}
       <section className="catalog" id="catalog">
         <div className="catalog-heading">
           <p>THE COLLECTION</p>
@@ -37,29 +42,14 @@ function HomePage() {
           </span>
         </div>
 
-        
-<div className="cars-grid">
-  {cars.length === 0 ? (
-    // Повідомлення, якщо автомобілі відсутні
-    <p className="empty-catalog">
-      На даний момент автомобілі в каталозі відсутні.
-    </p>
-  ) : (
-    // Відображення автомобілів, якщо масив не порожній
-    cars.map((car) => (
-      <CarCard
-        key={car.id}
-        brand={car.brand}
-        model={car.model}
-        year={car.year}
-        price={car.price}
-        available={car.available}
-      />
-    ))
-  )}
-</div>
+        <CarList items={cars} />
+        {/*<CarList items={[]} />*/}
       </section>
-    </main>
+
+      {/* Цифрове ательє персоналізації */}
+      <AtelierPreview />
+
+    </div>
   );
 }
 

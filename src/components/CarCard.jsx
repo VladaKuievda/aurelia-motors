@@ -4,9 +4,11 @@
  * Проєкт: AURELIA MOTORS
  *
  * Призначення:
- * відображення інформації про автомобіль
- * та його поточного статусу.
+ * відображення інформації про автомобіль.
+ * Статус винесено в окремий компонент.
  */
+
+import AvailabilityBadge from "./ui/AvailabilityBadge";
 
 function CarCard({ brand, model, year, price, available }) {
   return (
@@ -21,18 +23,8 @@ function CarCard({ brand, model, year, price, available }) {
         Ціна: ${price.toLocaleString("en-US")}
       </p>
 
-      {/* Умовне відображення статусу */}
-      <p
-        className={
-          available
-            ? "car-status available"
-            : "car-status unavailable"
-        }
-      >
-        {available
-          ? "● Доступний"
-          : "● Тимчасово недоступний"}
-      </p>
+      {/* Повторно використовуваний компонент статусу */}
+      <AvailabilityBadge available={available} />
     </article>
   );
 }
