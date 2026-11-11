@@ -1,11 +1,47 @@
 
 /*
- * DesignRequestPreview
- * Демонстраційний макет заявки дизайнеру.
- * Надсилання даних поки не реалізовано.
+ * Керована чернетка заявки AURELIA MOTORS.
+ * Лабораторна робота №2.1.
+ *
+ * useState зберігає дані форми.
+ * Підсумок автоматично відображає зміни.
  */
 
-export default function DesignRequestPreview() {
+import { useState } from "react";
+
+// Початкові значення чернетки
+const initialDraft = {
+  name: "",
+  email: "",
+  style: "",
+  description: "",
+  needConsultation: false,
+};
+
+const styleNames = {
+  minimal: "Minimal Signature",
+  gold: "Golden Edition",
+  personal: "Personal Monogram",
+  custom: "Власна ідея",
+};
+
+export default function DesignRequestPreview({ selectedCar }) {
+  // Спільний стан форми та підсумку
+  const [draft, setDraft] = useState({ ...initialDraft });
+
+  // Оновлення полів без втрати інших значень
+  function updateField(field, value) {
+    setDraft((previous) => ({
+      ...previous,
+      [field]: value,
+    }));
+  }
+
+  // Очищення лише полів заявки
+  function resetDraft() {
+    setDraft({ ...initialDraft });
+  }
+
   return (
     <section
       className="design-request"
@@ -19,16 +55,28 @@ export default function DesignRequestPreview() {
         </h3>
 
         <p>
-          Розкажіть про свою ідею, бажані кольори,
-          декоративні елементи або персональні
-          наклейки. Наш дизайнер допоможе
-          перетворити вашу концепцію на
-          унікальне оформлення автомобіля.
+          Розкажіть про свою ідею, бажані кольори
+          та декоративні елементи.
+          Створіть чернетку персонального дизайну.
         </p>
       </div>
 
-      {/* Демонстраційна форма без надсилання */}
-      <form className="design-request-form">
+      {/* Відображення вибраного автомобіля */}
+      <div className="design-selected-car">
+        <strong>Обраний автомобіль:</strong>
+
+        <p>
+          {selectedCar
+            ? `${selectedCar.brand} ${selectedCar.model}`
+            : "Автомобіль ще не вибрано"}
+        </p>
+      </div>
+
+      {/* Керована форма */}
+      <form
+        className="design-request-form"
+        onSubmit={(event) => event.preventDefault()}
+      >
         <div className="form-row">
           <div className="form-field">
             <label htmlFor="client-name">
@@ -39,6 +87,10 @@ export default function DesignRequestPreview() {
               id="client-name"
               type="text"
               placeholder="Введіть ім'я"
+              value={draft.name}
+              onChange={(event) =>
+                updateField("name", event.target.value)
+              }
             />
           </div>
 
@@ -51,6 +103,10 @@ export default function DesignRequestPreview() {
               id="client-email"
               type="email"
               placeholder="example@email.com"
+              value={draft.email}
+              onChange={(event) =>
+                updateField("email", event.target.value)
+              }
             />
           </div>
         </div>
@@ -60,19 +116,29 @@ export default function DesignRequestPreview() {
             Бажаний стиль оформлення
           </label>
 
-          <select id="design-style" defaultValue="">
-            <option value="" disabled>
+          <select
+            id="design-style"
+            value={draft.style}
+            onChange={(event) =>
+              updateField("style", event.target.value)
+            }
+          >
+            <option value="">
               Оберіть стиль
             </option>
+
             <option value="minimal">
               Minimal Signature
             </option>
+
             <option value="gold">
               Golden Edition
             </option>
+
             <option value="personal">
               Personal Monogram
             </option>
+
             <option value="custom">
               Власна ідея
             </option>
@@ -86,22 +152,87 @@ export default function DesignRequestPreview() {
 
           <textarea
             id="design-description"
-            rows="5"
+            rows={5}
             placeholder="Наприклад: матовий чорний кузов, золоті лінії та персональна монограма..."
+            value={draft.description}
+            onChange={(event) =>
+              updateField("description", event.target.value)
+            }
           />
         </div>
 
+        {/* Керований прапорець */}
+        <label className="design-consultation">
+          <input
+            type="checkbox"
+            checked={draft.needConsultation}
+            onChange={(event) =>
+              updateField(
+                "needConsultation",
+                event.target.checked
+              )
+            }
+          />
+          Потрібна консультація дизайнера
+        </label>
+
         <div className="form-actions">
-          <button type="reset" className="form-reset">
+          <button
+            type="button"
+            className="form-reset"
+            onClick={resetDraft}
+          >
             Очистити поля
           </button>
         </div>
 
         <p className="form-notice">
-          Демонстраційний макет. Заявка не
-          надсилається та не зберігається.
+          Демонстраційна чернетка.
+          Дані не надсилаються та не зберігаються
+          після перезавантаження сторінки.
         </p>
       </form>
+
+      {/* Підсумок чернетки */}
+      <div className="design-summary" aria-live="polite">
+        <span className="selected-car-label">
+          YOUR DESIGN SUMMARY
+        </span>
+
+        <h3>Підсумок персоналізації</h3>
+
+        <p>
+          <strong>Автомобіль: </strong>
+          {selectedCar
+            ? `${selectedCar.brand} ${selectedCar.model}`
+            : "Не вибрано"}
+        </p>
+
+        <p>
+          <strong>Ім'я: </strong>
+          {draft.name || "Не вказано"}
+        </p>
+
+        <p>
+          <strong>Email: </strong>
+          {draft.email || "Не вказано"}
+        </p>
+
+        <p>
+          <strong>Стиль: </strong>
+          {styleNames[draft.style] || "Не вибрано"}
+        </p>
+
+        <p>
+          <strong>Побажання: </strong>
+          {draft.description || "Не вказано"}
+        </p>
+
+        <p>
+          <strong>Консультація дизайнера: </strong>
+          {draft.needConsultation ? "Так" : "Ні"}
+        </p>
+      </div>
     </section>
   );
 }

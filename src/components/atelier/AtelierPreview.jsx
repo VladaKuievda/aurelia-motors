@@ -1,8 +1,11 @@
+
 import DesignRequestPreview from "./DesignRequestPreview";
 import Section from "../ui/Section";
 import ColorSwatches from "./ColorSwatches";
 import InteriorOptions from "./InteriorOptions";
 import SignatureDesign from "./SignatureDesign";
+
+import { useCarSelection } from "../../context/CarSelectionContext";
 
 import {
   exteriorColors,
@@ -10,9 +13,11 @@ import {
   signatureDesigns,
 } from "../../data/atelierOptions";
 
-// Демонстраційний компонент цифрового ательє.
-// Інтерактивне 3D буде реалізовано на наступних етапах.
+// Цифрове ательє персоналізації AURELIA MOTORS
 export default function AtelierPreview() {
+  // Отримання вибраного автомобіля через Context API
+  const { selectedCar } = useCarSelection();
+
   return (
     <Section
       id="atelier"
@@ -21,6 +26,7 @@ export default function AtelierPreview() {
       description="Створіть автомобіль, який відображає вашу індивідуальність."
       className="atelier-section"
     >
+      {/* Демонстраційний 3D-простір */}
       <div className="atelier-preview">
         <div className="atelier-visual">
           <span className="atelier-label">
@@ -61,26 +67,30 @@ export default function AtelierPreview() {
           </div>
 
           <p className="atelier-note">
-            Персоналізація представлена як
-            демонстраційний макет. Інтерактивні
-            функції будуть додані пізніше.
+            3D-конфігуратор перебуває в розробці.
+            Форма персоналізації працює
+            в демонстраційному режимі.
           </p>
         </div>
       </div>
-{/* Демонстраційні параметри конфігуратора */}
-<div className="atelier-configurator">
-  <ColorSwatches
-    title="Колір кузова"
-    colors={exteriorColors}
-  />
 
-  <InteriorOptions options={interiorOptions} />
+      {/* Параметри конфігуратора */}
+      <div className="atelier-configurator">
+        <ColorSwatches
+          title="Колір кузова"
+          colors={exteriorColors}
+        />
 
-  <SignatureDesign designs={signatureDesigns} />
-</div>
+        <InteriorOptions options={interiorOptions} />
 
-{/* Демонстраційна заявка персональному дизайнеру */}
-<DesignRequestPreview />
+        <SignatureDesign designs={signatureDesigns} />
+      </div>
+
+      {/* Керована чернетка заявки */}
+      <DesignRequestPreview
+        key={selectedCar?.id ?? "no-car"}
+        selectedCar={selectedCar}
+      />
     </Section>
   );
 }
