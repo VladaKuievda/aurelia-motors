@@ -11,6 +11,7 @@
  */
 
 import { useEffect } from "react";
+import { Link } from "react-router-dom";
 import useCarFilters from "../hooks/useCarFilters";
 import CarList from "../components/catalog/CarList";
 import { cars } from "../data/cars";
@@ -156,13 +157,25 @@ function HomePage() {
               </p>
             </div>
 
-            <button
-              type="button"
-              className="selected-car-clear"
-              onClick={clearSelection}
-            >
-              Скасувати вибір
-            </button>
+            <div className="selected-car-actions">
+              {selectedCar.has3d && selectedCar.slug && (
+                <Link
+                  to={`/model/${selectedCar.slug}`}
+                  className="car-3d-button"
+                  style={{ marginTop: 0 }}
+                >
+                  3D Огляд авто →
+                </Link>
+              )}
+
+              <button
+                type="button"
+                className="selected-car-clear"
+                onClick={clearSelection}
+              >
+                Скасувати вибір
+              </button>
+            </div>
           </div>
         )}
       </section>

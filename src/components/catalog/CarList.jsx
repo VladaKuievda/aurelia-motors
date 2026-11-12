@@ -1,7 +1,9 @@
+/*
+ * Список автомобілів із підтримкою вибору та переходу до 3D моделей.
+ */
 
 import CarCard from "../CarCard";
 
-// Список автомобілів із підтримкою вибору
 export default function CarList({ items = [], onSelectCar }) {
   return (
     <div className="cars-grid">
@@ -18,6 +20,8 @@ export default function CarList({ items = [], onSelectCar }) {
             year={car.year}
             price={car.price}
             available={car.available}
+            has3d={car.has3d}
+            slug={car.slug}
             onSelect={() => onSelectCar?.(car)}
           />
         ))

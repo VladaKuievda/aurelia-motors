@@ -1049,3 +1049,54 @@
 .design-summary strong {
   color: #d6aa68;
 }
+
+/* 3D Шоурум — кнопки в каталозі */
+
+.car-card-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-top: 18px;
+}
+
+.car-card-buttons .car-details-button {
+  margin-top: 0;
+}
+
+.car-card-buttons .car-select-button {
+  margin-top: 0;
+}
+
+.car-3d-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 11px 18px;
+  border: 1px solid #d6aa68;
+  border-radius: 8px;
+  background: rgba(214, 170, 104, 0.15);
+  backdrop-filter: blur(8px);
+  color: #f5f1e9;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.car-3d-button:hover {
+  background: #d6aa68;
+  color: #111;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 15px rgba(214, 170, 104, 0.35);
+}
+
+.selected-car-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
