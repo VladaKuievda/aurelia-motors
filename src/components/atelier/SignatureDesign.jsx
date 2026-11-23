@@ -1,26 +1,41 @@
-
 /*
- * SignatureDesign — демонстраційні
- * варіанти персонального оформлення.
+ * SignatureDesign — інтерактивний вибір персонального пакета оформлення.
  */
 
-export default function SignatureDesign({ designs = [] }) {
+export default function SignatureDesign({
+  designs = [],
+  selectedId = null,
+  onSelect,
+}) {
   return (
     <div className="config-panel">
       <h4>Signature Design</h4>
 
       <div className="signature-options">
-        {designs.map((design) => (
-          <article className="signature-card" key={design.id}>
-            <span className="signature-number">
-              {design.number}
-            </span>
+        {designs.map((design) => {
+          const isSelected = selectedId === design.id;
 
-            <h5>{design.name}</h5>
+          return (
+            <button
+              type="button"
+              className={`signature-card ${isSelected ? "active" : ""}`}
+              key={design.id}
+              onClick={() => onSelect(isSelected ? null : design)}
+              aria-pressed={isSelected}
+            >
+              <div className="signature-card-top">
+                <span className="signature-number">{design.number}</span>
+                <span className="signature-price">
+                  +${design.price.toLocaleString("en-US")}
+                </span>
+              </div>
 
-            <p>{design.description}</p>
-          </article>
-        ))}
+              <h5>{design.name}</h5>
+
+              <p>{design.description}</p>
+            </button>
+          );
+        })}
       </div>
     </div>
   );
