@@ -155,62 +155,25 @@ function createGlowTexture(coreColor, edgeColor) {
   return new THREE.CanvasTexture(canvas);
 }
 
-function GoldenSmokeParticles() {
+function FloatingParticles({
+  data,
+  coreColor,
+  edgeColor,
+  size,
+  opacity,
+  color,
+  minY,
+  maxY,
+  withDrift = false,
+}) {
   const pointsRef = useRef();
-  const positions = useMemo(() => new Float32Array(BEAM_PARTICLES.pos), []);
-  const speeds = BEAM_PARTICLES.sp;
+  const positions = useMemo(() => new Float32Array(data.pos), [data]);
+  const speeds = data.sp;
+  const phases = data.phase;
 
-  const pTexture = useMemo(
-    () => createGlowTexture("rgba(255, 250, 225, 1)", "rgba(212, 175, 55, 0.75)"),
-    []
-  );
-
-  useFrame((_, delta) => {
-    if (!pointsRef.current) return;
-    const posAttr = pointsRef.current.geometry.attributes.position;
-    const array = posAttr.array;
-    const count = array.length / 3;
-
-    for (let i = 0; i < count; i++) {
-      array[i * 3 + 0] += speeds[i * 3 + 0] * delta;
-      array[i * 3 + 1] += speeds[i * 3 + 1] * delta;
-      array[i * 3 + 2] += speeds[i * 3 + 2] * delta;
-
-      if (array[i * 3 + 1] > 4.6) {
-        array[i * 3 + 1] = 0.4;
-      }
-    }
-    posAttr.needsUpdate = true;
-  });
-
-  return (
-    <points ref={pointsRef}>
-      <bufferGeometry>
-        <bufferAttribute attach="attributes-position" args={[positions, 3]} />
-      </bufferGeometry>
-      <pointsMaterial
-        map={pTexture}
-        size={0.19}
-        sizeAttenuation
-        transparent
-        opacity={0.72}
-        blending={THREE.AdditiveBlending}
-        depthWrite={false}
-        color="#ffd478"
-      />
-    </points>
-  );
-}
-
-function BackgroundGoldenAtmosphereParticles() {
-  const pointsRef = useRef();
-  const positions = useMemo(() => new Float32Array(BG_PARTICLES.pos), []);
-  const speeds = BG_PARTICLES.sp;
-  const phases = BG_PARTICLES.phase;
-
-  const bgTexture = useMemo(
-    () => createGlowTexture("rgba(255, 235, 185, 0.95)", "rgba(201, 166, 107, 0.6)"),
-    []
+  const texture = useMemo(
+    () => createGlowTexture(coreColor, edgeColor),
+    [coreColor, edgeColor]
   );
 
   useFrame((state, delta) => {
@@ -221,16 +184,15 @@ function BackgroundGoldenAtmosphereParticles() {
     const time = state.clock.getElapsedTime();
 
     for (let i = 0; i < count; i++) {
-      const p = phases[i];
-      const driftX = Math.sin(time * 0.4 + p) * 0.008;
-      const driftZ = Math.cos(time * 0.35 + p) * 0.008;
+      const driftX = withDrift ? Math.sin(time * 0.4 + phases[i]) * 0.008 : 0;
+      const driftZ = withDrift ? Math.cos(time * 0.35 + phases[i]) * 0.008 : 0;
 
       array[i * 3 + 0] += (speeds[i * 3 + 0] + driftX) * delta;
       array[i * 3 + 1] += speeds[i * 3 + 1] * delta;
       array[i * 3 + 2] += (speeds[i * 3 + 2] + driftZ) * delta;
 
-      if (array[i * 3 + 1] > 6.8) {
-        array[i * 3 + 1] = 0.2;
+      if (array[i * 3 + 1] > maxY) {
+        array[i * 3 + 1] = minY;
       }
     }
     posAttr.needsUpdate = true;
@@ -242,14 +204,14 @@ function BackgroundGoldenAtmosphereParticles() {
         <bufferAttribute attach="attributes-position" args={[positions, 3]} />
       </bufferGeometry>
       <pointsMaterial
-        map={bgTexture}
-        size={0.22}
+        map={texture}
+        size={size}
         sizeAttenuation
         transparent
-        opacity={0.82}
+        opacity={opacity}
         blending={THREE.AdditiveBlending}
         depthWrite={false}
-        color="#ffdf88"
+        color={color}
       />
     </points>
   );
@@ -292,8 +254,28 @@ export function VolumetricGoldenBeam() {
         />
       </mesh>
 
-      <GoldenSmokeParticles />
-      <BackgroundGoldenAtmosphereParticles />
+      <FloatingParticles
+        data={BEAM_PARTICLES}
+        coreColor="rgba(255, 250, 225, 1)"
+        edgeColor="rgba(212, 175, 55, 0.75)"
+        size={0.19}
+        opacity={0.72}
+        color="#ffd478"
+        minY={0.4}
+        maxY={4.6}
+      />
+
+      <FloatingParticles
+        data={BG_PARTICLES}
+        coreColor="rgba(255, 235, 185, 0.95)"
+        edgeColor="rgba(201, 166, 107, 0.6)"
+        size={0.22}
+        opacity={0.82}
+        color="#ffdf88"
+        minY={0.2}
+        maxY={6.8}
+        withDrift
+      />
     </group>
   );
 }

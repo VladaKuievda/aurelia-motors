@@ -50,7 +50,20 @@ export default function RequestEditPage() {
 // Компонент редагування
 function RequestEditForm({ request }) {
   const navigate = useNavigate();
-  const { updateRequest } = useRequests();
+  const { updateRequest, isMutating } = useRequests();
+  const pageAlive = useRef(true);
+  const activeId = useRef(request.id);
+
+  useEffect(() => {
+    activeId.current = request.id;
+  }, [request.id]);
+
+  useEffect(() => {
+    pageAlive.current = true;
+    return () => {
+      pageAlive.current = false;
+    };
+  }, []);
 
   // Початкові дані заявки
   const [initialDraft] = useState(() => ({
@@ -131,8 +144,12 @@ function RequestEditForm({ request }) {
   }
 
   // Збереження змін
-  function handleSubmit(data) {
-    const result = updateRequest(request.id, data);
+  async function handleSubmit(data) {
+    setError("");
+    const targetId = request.id;
+    const result = await updateRequest(targetId, data);
+
+    if (!pageAlive.current || activeId.current !== targetId) return;
 
     if (!result.success) {
       setError(
@@ -148,7 +165,7 @@ function RequestEditForm({ request }) {
     // підтвердження виходу не потрібне
     allowNavigation.current = true;
 
-    navigate(`/requests/${request.id}`, {
+    navigate(`/requests/${targetId}`, {
       state: {
         message: "Зміни успішно збережено.",
       },
@@ -207,6 +224,7 @@ function RequestEditForm({ request }) {
         onCancel={handleCancel}
         mode="edit"
         errorMessage={error}
+        isSubmitting={isMutating}
       />
 
     </div>

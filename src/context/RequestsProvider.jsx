@@ -1,192 +1,186 @@
-import { useState, useRef } from "react";
-import { RequestsContext } from "./RequestsContext";
-import { cars } from "../data/cars";
 import {
-  validateRequest,
-  normalizeRequest,
-} from "../utils/requestValidation";
-
-// Використовуємо наявний ключ сховища
-const STORAGE_KEY = "aurelia_atelier_requests";
-
-// Завантаження раніше збережених заявок
-function loadRequests() {
-  try {
-    const data = JSON.parse(
-      localStorage.getItem(STORAGE_KEY) || "[]"
-    );
-
-    if (!Array.isArray(data)) return [];
-
-    // Доповнюємо старі заявки новими полями
-    return data.map((request) => {
-      const car = cars.find(
-        (item) =>
-          `${item.brand} ${item.model}` === request.carName
-      );
-
-      return {
-        ...request,
-        carId: request.carId ?? car?.id ?? null,
-        budget: request.budget ?? request.totalPrice,
-        createdAtISO: request.createdAtISO ?? "",
-      };
-    });
-  } catch {
-    return [];
-  }
-}
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { RequestsContext } from "./RequestsContext";
+import { requestService } from "../services/requestService";
+import { ServiceError, errorMessage } from "../services/ServiceError";
 
 export default function RequestsProvider({ children }) {
-  // Спільна колекція заявок
-  const [requests, setRequests] = useState(loadRequests);
+  const [requests, setRequests] = useState([]);
+  const [status, setStatus] = useState("loading");
+  const [error, setError] = useState("");
+  const [isMutating, setIsMutating] = useState(false);
+  const [notice, setNotice] = useState("");
 
-  // Актуальна колекція для послідовних операцій
-  const requestsRef = useRef(requests);
+  const readVersionRef = useRef(0);
+  const readAbortRef = useRef(null);
+  const mutationLockRef = useRef(false);
+  const aliveRef = useRef(true);
 
-  // Збереження колекції
-  function persistRequests(nextRequests) {
+  const dismissNotice = useCallback(() => setNotice(""), []);
+
+  const reload = useCallback(async () => {
+    readAbortRef.current?.abort();
+    const controller = new AbortController();
+    readAbortRef.current = controller;
+    const version = ++readVersionRef.current;
+
+    setStatus("loading");
+    setError("");
+
     try {
-      localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify(nextRequests)
-      );
-
-      requestsRef.current = nextRequests;
-      setRequests(nextRequests);
-
-      return { success: true };
-    } catch {
-      return {
-        success: false,
-        message: "Не вдалося зберегти зміни.",
-      };
+      const list = await requestService.list(controller.signal);
+      if (!aliveRef.current || version !== readVersionRef.current) return;
+      setRequests(list);
+      setStatus("success");
+    } catch (err) {
+      if (err?.name === "AbortError") return;
+      if (!aliveRef.current || version !== readVersionRef.current) return;
+      setError(errorMessage(err));
+      setStatus("error");
     }
-  }
+  }, []);
 
-  // READ — отримання всіх заявок
-  function getAll() {
-    return requestsRef.current;
-  }
+  useEffect(() => {
+    aliveRef.current = true;
+    const controller = new AbortController();
+    readAbortRef.current = controller;
+    const version = ++readVersionRef.current;
 
-  // READ — пошук заявки за ідентифікатором
-  function getById(id) {
-    return requestsRef.current.find(
-      (request) => request.id === id
-    );
-  }
+    requestService
+      .list(controller.signal)
+      .then((list) => {
+        if (!aliveRef.current || version !== readVersionRef.current) return;
+        setRequests(list);
+        setStatus("success");
+      })
+      .catch((err) => {
+        if (err?.name === "AbortError") return;
+        if (!aliveRef.current || version !== readVersionRef.current) return;
+        setError(errorMessage(err));
+        setStatus("error");
+      });
 
-  // CREATE — створення нової заявки
-  function createRequest(draft) {
-    const errors = validateRequest(draft);
-
-    if (Object.keys(errors).length > 0) {
-      return { success: false, errors };
-    }
-
-    const now = new Date();
-
-    // Генеруємо унікальний номер заявки
-    let id;
-
-    do {
-      id = `AM-${crypto.randomUUID()
-        .slice(0, 6)
-        .toUpperCase()}`;
-    } while (getById(id));
-
-    const request = {
-      ...normalizeRequest(draft),
-      id,
-      createdAt: now.toLocaleString("uk-UA", {
-        day: "2-digit",
-        month: "2-digit",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-      }),
-      createdAtISO: now.toISOString(),
+    return () => {
+      aliveRef.current = false;
+      readAbortRef.current?.abort();
     };
+  }, []);
 
-    const result = persistRequests([
-      request,
-      ...requestsRef.current,
-    ]);
-
-    return result.success
-      ? { success: true, request }
-      : result;
-  }
-
-  // UPDATE — редагування заявки
-  function updateRequest(id, draft) {
-    const currentRequest = getById(id);
-
-    if (!currentRequest) {
+  const runMutation = useCallback(async (action, fallbackMsg) => {
+    if (mutationLockRef.current) {
       return {
         success: false,
-        message: "Заявку не знайдено.",
+        message: "Зачекайте завершення попередньої операції.",
       };
     }
 
-    const updatedDraft = {
-      ...currentRequest,
-      ...draft,
-    };
+    mutationLockRef.current = true;
+    setIsMutating(true);
 
-    const errors = validateRequest(updatedDraft);
-
-    if (Object.keys(errors).length > 0) {
-      return { success: false, errors };
-    }
-
-    const updatedRequest = {
-      ...normalizeRequest(updatedDraft),
-      id: currentRequest.id,
-      createdAt: currentRequest.createdAt,
-      createdAtISO: currentRequest.createdAtISO,
-    };
-
-    // Оновлення без мутації масиву
-    const nextRequests = requestsRef.current.map(
-      (request) =>
-        request.id === id ? updatedRequest : request
-    );
-
-    const result = persistRequests(nextRequests);
-
-    return result.success
-      ? { success: true, request: updatedRequest }
-      : result;
-  }
-
-  // DELETE — видалення заявки
-  function deleteRequest(id) {
-    if (!getById(id)) {
+    try {
+      return await action();
+    } catch (err) {
+      if (err instanceof ServiceError && err.errors) {
+        return {
+          success: false,
+          message: err.message,
+          errors: err.errors,
+        };
+      }
       return {
         success: false,
-        message: "Заявку не знайдено.",
+        message: errorMessage(err) || fallbackMsg,
       };
+    } finally {
+      mutationLockRef.current = false;
+      if (aliveRef.current) {
+        setIsMutating(false);
+      }
     }
+  }, []);
 
-    const nextRequests = requestsRef.current.filter(
-      (request) => request.id !== id
-    );
+  const createRequest = useCallback(
+    (draft) =>
+      runMutation(async () => {
+        const created = await requestService.create(draft);
+        if (!aliveRef.current) return { success: true, request: created };
+        setRequests((prev) => [created, ...prev]);
+        setStatus("success");
+        setError("");
+        return { success: true, request: created };
+      }, "Не вдалося створити заявку."),
+    [runMutation]
+  );
 
-    return persistRequests(nextRequests);
-  }
+  const updateRequest = useCallback(
+    (id, draft) =>
+      runMutation(async () => {
+        const updated = await requestService.update(id, draft);
+        if (!aliveRef.current) return { success: true, request: updated };
+        setRequests((prev) =>
+          prev.map((item) => (item.id === id ? updated : item))
+        );
+        return { success: true, request: updated };
+      }, "Не вдалося оновити заявку."),
+    [runMutation]
+  );
+
+  const deleteRequest = useCallback(
+    (id) =>
+      runMutation(async () => {
+        await requestService.remove(id);
+        if (!aliveRef.current) return { success: true };
+        setRequests((prev) => prev.filter((item) => item.id !== id));
+        return { success: true };
+      }, "Не вдалося видалити заявку."),
+    [runMutation]
+  );
+
+  const getAll = useCallback(() => requests, [requests]);
+
+  const getById = useCallback(
+    (id) => requests.find((item) => item.id === id),
+    [requests]
+  );
+
+  const value = useMemo(
+    () => ({
+      requests,
+      status,
+      error,
+      isMutating,
+      notice,
+      dismissNotice,
+      reload,
+      getAll,
+      getById,
+      createRequest,
+      updateRequest,
+      deleteRequest,
+    }),
+    [
+      requests,
+      status,
+      error,
+      isMutating,
+      notice,
+      dismissNotice,
+      reload,
+      getAll,
+      getById,
+      createRequest,
+      updateRequest,
+      deleteRequest,
+    ]
+  );
 
   return (
-    <RequestsContext.Provider
-      value={{
-        requests,
-        getAll,
-        getById,
-        createRequest,
-        updateRequest,
-        deleteRequest,
-      }}
-    >
+    <RequestsContext.Provider value={value}>
       {children}
     </RequestsContext.Provider>
   );

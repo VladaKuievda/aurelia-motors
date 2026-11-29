@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import { useRequests } from "../../context/RequestsContext";
 import RequestFilters from "../../components/requests/RequestFilters";
 import { filterRequests } from "../../utils/requestFilters";
+import { failNextMockRequest } from "../../services/mockRequestService";
 
 // Допустимі параметри сортування
 const sortOptions = [
@@ -17,7 +18,7 @@ const sortOptions = [
 
 export default function RequestsListPage() {
   // Спільна колекція заявок
-  const { requests, deleteRequest } = useRequests();
+  const { requests, deleteRequest, reload, isMutating } = useRequests();
 
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -43,21 +44,31 @@ export default function RequestsListPage() {
     ? rawSort
     : "newest";
 
-  // Унікальні назви автомобілів
-  const carOptions = [
-    ...new Set([
-      ...requests.map((request) => request.carName),
-      ...(car ? [car] : []),
-    ]),
-  ].filter(Boolean).sort();
+  // Унікальні назви автомобілів (мемоізовано від зайвого перерахунку)
+  const carOptions = useMemo(
+    () =>
+      [
+        ...new Set([
+          ...requests.map((request) => request.carName),
+          ...(car ? [car] : []),
+        ]),
+      ]
+        .filter(Boolean)
+        .sort(),
+    [requests, car]
+  );
 
   // Результат одночасного застосування фільтрів
-  const visibleRequests = filterRequests(requests, {
-    query,
-    car,
-    consultation,
-    sort,
-  });
+  const visibleRequests = useMemo(
+    () =>
+      filterRequests(requests, {
+        query,
+        car,
+        consultation,
+        sort,
+      }),
+    [requests, query, car, consultation, sort]
+  );
 
   // Оновлення параметрів URL
   function updateFilter(key, value) {
@@ -80,7 +91,7 @@ export default function RequestsListPage() {
   }
 
   // Видалення заявки
-  function handleDelete(id) {
+  async function handleDelete(id) {
     setError("");
     setMessage("");
 
@@ -90,7 +101,7 @@ export default function RequestsListPage() {
 
     if (!confirmed) return;
 
-    const result = deleteRequest(id);
+    const result = await deleteRequest(id);
 
     if (!result.success) {
       setError(
@@ -105,6 +116,30 @@ export default function RequestsListPage() {
 
   return (
     <div className="requests-content">
+      <div className="requests-toolbar">
+        <button
+          type="button"
+          className="request-button"
+          onClick={reload}
+          disabled={isMutating}
+        >
+          Оновити дані
+        </button>
+
+        {import.meta.env.DEV && (
+          <button
+            type="button"
+            className="request-button"
+            onClick={() => {
+              failNextMockRequest("list");
+              reload();
+            }}
+            disabled={isMutating}
+          >
+            Перевірити відмову читання
+          </button>
+        )}
+      </div>
 
       {/* Панель пошуку та фільтрації */}
       {requests.length > 0 && (
@@ -234,6 +269,7 @@ export default function RequestsListPage() {
                   type="button"
                   className="request-button"
                   onClick={() => handleDelete(request.id)}
+                  disabled={isMutating}
                 >
                   Видалити
                 </button>

@@ -507,7 +507,7 @@
   transform: translateX(3px);
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1180px) {
   .showroom-header {
     padding: 16px 20px;
     flex-wrap: wrap;
@@ -515,10 +515,22 @@
   }
 
   .showroom-stage-hud {
-    top: 95px;
+    top: 165px;
+    left: 24px;
+    max-width: calc(100vw - 400px);
+  }
+
+  .showroom-specs-panel {
+    top: 145px;
+  }
+}
+
+@media (max-width: 900px) {
+  .showroom-stage-hud {
+    top: 160px;
     left: 20px;
     right: 20px;
-    max-width: none;
+    max-width: calc(100vw - 335px);
   }
 
   .stage-hud-title {
@@ -534,11 +546,11 @@
   }
 
   .showroom-specs-panel.closed {
-    transform: translateX(300px);
+    transform: translateX(280px);
   }
 
   .specs-content {
-    width: 300px;
+    width: 280px;
     padding: 20px;
   }
 }

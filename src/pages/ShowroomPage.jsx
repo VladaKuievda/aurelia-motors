@@ -65,20 +65,24 @@ export default function ShowroomPage() {
   useEffect(() => {
     if (freeMode || !hasActive3D) return;
 
-    const handleWheel = (e) => {
-      e.preventDefault();
-      if (scrollCooldown.current || Math.abs(e.deltaY) < 35) return;
+    const stepStageByDelta = (delta, threshold) => {
+      if (scrollCooldown.current || Math.abs(delta) < threshold) return;
 
       scrollCooldown.current = true;
       setTimeout(() => {
         scrollCooldown.current = false;
       }, 550);
 
-      if (e.deltaY > 0) {
+      if (delta > 0) {
         goToStage(activeStage < maxStage ? activeStage + 1 : 0);
       } else {
         goToStage(activeStage > 0 ? activeStage - 1 : maxStage);
       }
+    };
+
+    const handleWheel = (e) => {
+      e.preventDefault();
+      stepStageByDelta(e.deltaY, 35);
     };
 
     const handleTouchStart = (e) => {
@@ -86,20 +90,7 @@ export default function ShowroomPage() {
     };
 
     const handleTouchEnd = (e) => {
-      if (scrollCooldown.current) return;
-      const deltaY = touchStartY.current - e.changedTouches[0].clientY;
-      if (Math.abs(deltaY) < 40) return;
-
-      scrollCooldown.current = true;
-      setTimeout(() => {
-        scrollCooldown.current = false;
-      }, 550);
-
-      if (deltaY > 0) {
-        goToStage(activeStage < maxStage ? activeStage + 1 : 0);
-      } else {
-        goToStage(activeStage > 0 ? activeStage - 1 : maxStage);
-      }
+      stepStageByDelta(touchStartY.current - e.changedTouches[0].clientY, 40);
     };
 
     window.addEventListener("wheel", handleWheel, { passive: false });
@@ -435,7 +426,7 @@ export default function ShowroomPage() {
           </div>
 
           <div className="specs-actions">
-            <Link to="/#atelier" className="specs-order-btn">
+            <Link to="/atelier" className="specs-order-btn">
               Замовити персоналізацію
             </Link>
           </div>

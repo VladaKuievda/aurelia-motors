@@ -1,7 +1,11 @@
 import { NavLink, Outlet } from "react-router-dom";
+import RequestsGate from "../../components/requests/RequestsGate";
+import { useRequests } from "../../context/RequestsContext";
 
 // Спільне компонування розділу заявок
 export default function RequestsLayout() {
+  const { notice, dismissNotice } = useRequests();
+
   return (
     <section className="requests-page">
       <div className="catalog-heading">
@@ -23,8 +27,23 @@ export default function RequestsLayout() {
         </NavLink>
       </nav>
 
-      {/* Відображення вкладеної сторінки */}
-      <Outlet />
+      {notice && (
+        <div className="request-success" role="status">
+          <span>{notice}</span>
+          <button
+            type="button"
+            className="request-button"
+            onClick={dismissNotice}
+          >
+            Закрити
+          </button>
+        </div>
+      )}
+
+      {/* Відображення вкладеної сторінки через шлюз стану завантаження */}
+      <RequestsGate>
+        <Outlet />
+      </RequestsGate>
     </section>
   );
 }

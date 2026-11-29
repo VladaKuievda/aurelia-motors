@@ -14,6 +14,7 @@ export default function RequestForm({
   onStyleChange,
   mode = "create",
   errorMessage = "",
+  isSubmitting = false,
 }) {
   const formId = useId();
 
@@ -78,6 +79,7 @@ export default function RequestForm({
   // Надсилання форми
   function handleSubmit(event) {
     event.preventDefault();
+    if (isSubmitting) return;
     setSubmitted(true);
 
     // Некоректні дані не передаємо на збереження
@@ -102,8 +104,10 @@ function handleCancel() {
     <form
       className="design-request-form"
       onSubmit={handleSubmit}
+      aria-busy={isSubmitting}
       noValidate
     >
+      <fieldset className="request-fieldset" disabled={isSubmitting}>
       {/* Ім'я та електронна пошта */}
       <div className="form-row">
         <div className="form-field">
@@ -149,7 +153,7 @@ function handleCancel() {
             value={draft.style ?? "Індивідуальний підбір"}
             disabled={isEdit}
             onChange={(event) =>
-              onStyleChange(event.target.value)
+              onStyleChange?.(event.target.value)
             }
           >
             <option value="Індивідуальний підбір">
@@ -279,9 +283,13 @@ function handleCancel() {
       {/* Кнопки керування формою */}
       <div className="form-actions">
         <button type="submit" className="form-submit">
-          {isEdit
-            ? "Зберегти зміни"
-            : "Надіслати заявку в ательє"}
+          {isSubmitting
+            ? isEdit
+              ? "Збереження..."
+              : "Надсилання..."
+            : isEdit
+              ? "Зберегти зміни"
+              : "Надіслати заявку в ательє"}
         </button>
 
         <button
@@ -292,6 +300,7 @@ function handleCancel() {
           {isEdit ? "Скасувати" : "Очистити поля"}
         </button>
       </div>
+      </fieldset>
     </form>
   );
 }

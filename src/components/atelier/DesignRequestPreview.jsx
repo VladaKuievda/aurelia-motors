@@ -4,7 +4,7 @@
  * Збереження через спільний контекст заявок.
  */
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import RequestForm from "../requests/RequestForm";
 import { useRequests } from "../../context/RequestsContext";
@@ -38,7 +38,15 @@ export default function DesignRequestPreview({
   const navigate = useNavigate();
 
   // Отримуємо спільну колекцію та операцію створення
-  const { requests, createRequest } = useRequests();
+  const { requests, createRequest, isMutating } = useRequests();
+  const pageAlive = useRef(true);
+
+  useEffect(() => {
+    pageAlive.current = true;
+    return () => {
+      pageAlive.current = false;
+    };
+  }, []);
 
   // Локальна чернетка форми
   const [draft, setDraft] = useState({ ...initialDraft });
@@ -100,8 +108,10 @@ export default function DesignRequestPreview({
   }
 
   // Створення заявки через спільний контекст
-function handleSubmit(data) {
-  const result = createRequest(data);
+async function handleSubmit(data) {
+  setErrorMsg("");
+  const result = await createRequest(data);
+  if (!pageAlive.current) return;
 
   if (!result.success) {
     setErrorMsg(
@@ -224,6 +234,7 @@ function handleSubmit(data) {
           onCancel={resetForm}
           mode="create"
           errorMessage={errorMsg}
+          isSubmitting={isMutating}
         />
 
         {/* Перехід до збережених заявок */}

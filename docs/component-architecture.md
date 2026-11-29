@@ -1,237 +1,111 @@
-
 # Компонентна архітектура AURELIA MOTORS
 
 ## 1. Загальна інформація
 
-AURELIA MOTORS — вебзастосунок преміального
-автосалону, розроблений за допомогою React і Vite.
+**AURELIA MOTORS** — клієнтський SPA-застосунок преміального автосалону на базі React, React Router, Vite та Three.js (React Three Fiber + Drei). Архітектура побудована за модульним принципом із чітким розділенням даних, керування станом, інтерфейсу та WebGL-сцени.
 
-Проєкт містить каталог автомобілів та цифрове
-ательє персоналізації AURELIA ATELIER.
+---
 
-Мета компонентної архітектури — розділити
-інтерфейс на незалежні, повторно використовувані
-React-компоненти.
+## 2. Ієрархія застосунку та сторінок
 
-## 2. Ієрархія компонентів
+```text
+main.jsx (CarSelectionProvider + RequestsProvider)
+└── App (RouterProvider / createBrowserRouter)
+    ├── "/" → AppLayout (Header, Navigation, Outlet, Footer)
+    │   ├── index → HomePage (Hero + CatalogPage + AtelierPreview)
+    │   ├── "catalog" → CatalogPage (фільтри + CarList → CarCard → AvailabilityBadge)
+    │   ├── "atelier" → AtelierPage → AtelierPreview (Section)
+    │   │   ├── AtelierStage3D (3D-конфігуратор на Canvas)
+    │   │   ├── ColorSwatches, InteriorOptions, SignatureDesign
+    │   │   └── DesignRequestPreview → RequestForm
+    │   └── "requests" → RequestsLayout (RequestsGate → Outlet)
+    │       ├── index → RequestsListPage (RequestFilters + картки заявок)
+    │       ├── "new" → RequestCreatePage → AtelierPreview
+    │       ├── ":id" → RequestDetailsPage
+    │       └── ":id/edit" → RequestEditPage → RequestForm
+    └── "/model/:slug" → ShowroomPage (повноекранний 3D-шоурум)
+        └── ShowroomCanvas (ShowroomCameraController, LuxuryStudioLighting,
+                            AtmosphericStudioFog, VolumetricGoldenBeam,
+                            CarModel, PorscheHeadlightHitbox, GroundFloor)
+```
 
-App
-└── AppLayout
-    ├── Header
-    │   └── Navigation
-    ├── HomePage
-    │   ├── Hero
-    │   │   (секція всередині HomePage)
-    │   ├── Catalog
-    │   │   └── CarList
-    │   │       └── CarCard
-    │   │           └── AvailabilityBadge
-    │   └── AtelierPreview
-    │       └── Section
-    │           ├── 3D Showroom (макет)
-    │           ├── ColorSwatches
-    │           │   └── ColorOption
-    │           ├── InteriorOptions
-    │           ├── SignatureDesign
-    │           └── DesignRequestPreview
-    └── Footer
-        (розмітка всередині AppLayout)
+---
 
-## 3. Призначення компонентів
+## 3. Призначення компонентів та модулів
+
+### Макет, сторінки та загальний UI
+
+| Компонент / модуль | Призначення |
+|---|---|
+| `App.jsx` | Налаштування маршрутизатора `createBrowserRouter` |
+| `AppLayout.jsx` | Спільна оболонка сторінок (шапка, `Outlet`, футер) |
+| `Header.jsx`, `Navigation.jsx` | Шапка сайту, навігація `NavLink` з активним індикатором |
+| `Section.jsx` | Універсальний контейнер секцій із заголовком |
+| `HomePage.jsx` | Головна сторінка: банер, каталог та секція ательє |
+| `CatalogPage.jsx` | Сторінка каталогу з пошуком, фільтром і панеллю вибору авто |
+| `CarList.jsx`, `CarCard.jsx`, `AvailabilityBadge.jsx` | Сітка карток авто з фото, деталями, вибором для ательє та переходом у 3D |
+| `AtelierPage.jsx` | Окрема сторінка цифрового ательє |
+
+### Ательє та керування заявками
+
+| Компонент / модуль | Призначення |
+|---|---|
+| `AtelierPreview.jsx` | Контейнер конфігуратора: стан опцій, розрахунок вартості, інтеграція з формою |
+| `AtelierStage3D.jsx` | Інтерактивна 3D-сцена ательє (перемикання авто, ракурси «Кузов» / «Кокпіт», 360°) |
+| `ColorSwatches.jsx`, `InteriorOptions.jsx`, `SignatureDesign.jsx` | Інтерактивні панелі вибору кузова, салону й персональних пакетів |
+| `DesignRequestPreview.jsx` | Синхронізація конфігуратора з `RequestForm` та створення заявки |
+| `RequestForm.jsx` | Спільна керована форма створення та редагування заявок із полями валідації |
+| `RequestsLayout.jsx`, `RequestsGate.jsx`, `RequestsListPage.jsx` | Шлюз стану завантаження/помилки (`loading`/`error`/`retry`), список заявок із фільтрацією й асинхронним видаленням |
+| `src/services/*` | Асинхронний сервісний шар (`mockRequestService` / `apiRequestService` через `requestService`, `requestContract`, `ServiceError`) |
+| `RequestCreatePage.jsx`, `RequestDetailsPage.jsx`, `RequestEditPage.jsx` | Створення, перегляд деталей і редагування із захистом незбережених змін (`useBlocker`, `beforeunload`) |
+| `RequestFilters.jsx` | Панель пошуку, фільтрів та сортування заявок |
+| `requestValidation.js`, `requestFilters.js` | Єдині функції валідації, нормалізації, фільтрації та сортування |
+
+### 3D-шоурум (`src/components/three/`)
 
 | Компонент | Призначення |
-|-----------|-------------|
-| App | Кореневий компонент застосунку |
-| AppLayout | Спільна структура сторінки |
-| Header | Шапка сайту |
-| Navigation | Навігаційне меню |
-| HomePage | Компонування головної сторінки |
-| CarList | Формування списку автомобілів |
-| CarCard | Відображення даних автомобіля |
-| AvailabilityBadge | Статус доступності |
-| Section | Універсальна секція |
-| AtelierPreview | Демонстрація цифрового ательє |
-| ColorSwatches | Палітра кольорів кузова |
-| InteriorOptions | Варіанти оформлення салону |
-| SignatureDesign | Варіанти персонального дизайну |
-| DesignRequestPreview | Макет заявки дизайнеру |
-
-## 4. Контракти props
-
-| Компонент | Props | Призначення |
-|-----------|-------|-------------|
-| AppLayout | children | Вкладений вміст |
-| Section | id, eyebrow, title, description, children, className | Налаштування секції |
-| CarList | items | Масив автомобілів |
-| CarCard | brand, model, year, price, available | Дані автомобіля |
-| AvailabilityBadge | available | Логічний статус |
-| ColorSwatches | title, colors | Назва та масив кольорів |
-| ColorOption | name, hex | Один зразок кольору |
-| InteriorOptions | options | Варіанти салону |
-| SignatureDesign | designs | Варіанти дизайну |
-
-Компонент DesignRequestPreview не потребує
-вхідних властивостей у поточній реалізації.
-
-## 5. Повторне використання компонентів
-
-AppLayout використовує children для передавання
-вмісту сторінки.
-
-Section відокремлює загальну структуру секції
-від її конкретного вмісту.
-
-CarList отримує дані через items і не залежить
-безпосередньо від файлу cars.js.
-
-AvailabilityBadge відповідає лише за статус
-доступності автомобіля.
-
-ColorSwatches формує палітру на основі масиву
-кольорів, переданого через props.
-
-## 6. Джерела даних
-
-src/data/cars.js — демонстраційні автомобілі.
-
-src/data/atelierOptions.js — кольори кузова,
-варіанти салону та персональні дизайни.
-
-Дані відокремлено від JSX-компонентів.
-
-## 7. Обробка особливих випадків
-
-CarList відображає повідомлення, якщо items
-є порожнім масивом.
-
-AvailabilityBadge відображає різні статуси
-залежно від значення available.
-
-У списках використано унікальні ключі key.
-
-Форма DesignRequestPreview є демонстраційною:
-дані не надсилаються і не зберігаються.
-
-## 8. Прийняті архітектурні рішення
-
-1. Використовуються функціональні компоненти React.
-2. Спільне компонування винесено в AppLayout.
-3. Списки формуються за допомогою map().
-4. Дані передаються через props.
-5. Для композиції застосовується children.
-6. Стилі реалізовано власними засобами CSS.
-7. Компоненти згруповано за призначенням.
-
-## 9. Подальший розвиток
-
-У наступних лабораторних роботах планується:
-
-- інтерактивний вибір кольорів із useState;
-- зміна матеріалів оформлення салону;
-- інтеграція справжньої 3D-моделі автомобіля;
-- створення персональних дизайнів;
-- маршрутизація сторінок;
-- обробка та перевірка форм;
-- робота з асинхронними даними.
-
-## 10. Висновок
-
-У результаті рефакторингу створено модульну
-компонентну архітектуру вебзастосунку
-AURELIA MOTORS.
-
-Використання props, children та композиції
-дозволило розділити відповідальність між
-компонентами, зменшити дублювання коду
-та підготувати застосунок до розширення.
-
-
-## Керування станом React (лабораторна №2.1)
-
-У проєкті AURELIA MOTORS реалізовано:
-
-- `useState` — розгортання деталей автомобіля та керування формою.
-- `useEffect` — оновлення заголовка вкладки браузера.
-- `useCarFilters` — власний хук пошуку та фільтрації.
-- `CarSelectionContext` — спільний стан вибраного автомобіля.
-- `CarSelectionProvider` — надання доступу до спільного стану.
-
-### Карта стану
-
-| Стан | Розташування |
 |---|---|
-| Деталі картки | CarCard |
-| Пошук і доступність | useCarFilters |
-| Вибраний автомобіль | CarSelectionProvider |
-| Чернетка заявки | DesignRequestPreview |
-| Відфільтрований список | Обчислюється в useCarFilters |
+| `ShowroomPage.jsx` | Повноекранний інтерфейс 3D-шоуруму (HUD, таймлайн 8 ракурсів, панель характеристик) |
+| `ShowroomCanvas.jsx` | Контейнер `<Canvas>` із камерою, тональною корекцією та перемиканням режимів |
+| `CarModel.jsx` | Завантаження `.glb` через `useGLTF`, клонування матеріалів, PBR-корекція та перефарбування |
+| `CameraController.jsx` | Плавний переліт камери між 8 ракурсами (`THREE.MathUtils.damp`) і ефект motion blur |
+| `LuxuryStudioLighting.jsx` | Студійне освітлення (`Environment`, софтбокси, контурне й акцентне світло) |
+| `GroundFloor.jsx` | Подіум із золотим кільцем та динамічними контактними тінями (`ContactShadows`) |
+| `AtmosphericStudioFog.jsx` | Процедурний GLSL-шейдер приземного туману з `fbm`-шумом |
+| `VolumetricGoldenBeam.jsx` | Об'ємний золотий промінь світла та параметризовані частинки (`FloatingParticles`) |
+| `PorscheHeadlightHitbox.jsx` | Невидимий 3D raycasting-об'єм та проєкція координат фари Porsche у 2D SVG-виноску |
 
-### Правила скидання
+---
 
-- Кнопка «Очистити поля» очищає чернетку, але не вибір автомобіля.
-- Вибір іншого автомобіля очищає чернетку.
-- Скидання фільтрів не змінює вибраний автомобіль.
-- Після перезавантаження сторінки стан повертається до початкового.
-- Дані заявки не надсилаються на сервер.
+## 4. Карта маршрутів
 
-## Архітектура маршрутизації
+| Маршрут | Компонент | Призначення |
+|---|---|---|
+| `/` | `HomePage` | Головна сторінка |
+| `/catalog` | `CatalogPage` | Каталог автомобілів |
+| `/atelier` | `AtelierPage` | Конфігуратор AURELIA ATELIER |
+| `/model/:slug` | `ShowroomPage` | Повноекранний 3D-шоурум моделі |
+| `/requests` | `RequestsListPage` | Список оформлених заявок (URL-фільтри) |
+| `/requests/new` | `RequestCreatePage` | Створення нової заявки |
+| `/requests/:id` | `RequestDetailsPage` | Детальна інформація про заявку |
+| `/requests/:id/edit` | `RequestEditPage` | Редагування заявки із захистом змін |
+| `*` | `Navigate` | Перенаправлення на головну сторінку (`/`) |
 
-Для організації навігації використовується React Router.
+---
 
-| Маршрут | Компонент |
-|---|---|
-| / | HomePage |
-| /catalog | CatalogPage |
-| /atelier | AtelierPage |
-| /model/:slug | ShowroomPage |
-| /requests | RequestsListPage |
-| /requests/new | RequestCreatePage |
-| /requests/:id/edit | RequestEditPage |
-| * | Navigate |
+## 5. Управління станом та контракти даних
 
-AppLayout забезпечує спільне компонування сторінок.
-RequestsLayout забезпечує вкладену навігацію заявок.
+### Джерела даних
+* `src/data/cars.js` — список із 6 автомобілів, технічні характеристики, шляхи до `.glb` моделей, коефіцієнти масштабу/повороту та описи 8 сцен шоуруму.
+* `src/data/atelierOptions.js` — палітри кольорів кузова, варіанти салону та пакети *Signature Design* із доплатами.
 
-Використані засоби React Router:
-- BrowserRouter;
-- Routes та Route;
-- Link та NavLink;
-- Outlet;
-- Navigate;
-- useParams;
-- useNavigate;
-- useSearchParams.
-
-## Архітектура керування заявками — лабораторна робота №3.1
-
-### Компоненти та модулі
-
-| Компонент або модуль | Призначення |
-|---|---|
-| RequestsContext.js | Доступ до спільного контексту заявок |
-| RequestsProvider.jsx | Керування колекцією та операціями CRUD |
-| RequestForm.jsx | Спільна керована форма |
-| DesignRequestPreview.jsx | Створення заявки з параметрами 3D-конфігуратора |
-| RequestCreatePage.jsx | Сторінка створення заявки |
-| RequestDetailsPage.jsx | Перегляд деталей заявки |
-| RequestEditPage.jsx | Редагування та захист незбережених змін |
-| RequestsListPage.jsx | Відображення та видалення заявок |
-| RequestFilters.jsx | Панель пошуку, фільтрації та сортування |
-| requestValidation.js | Валідація та нормалізація даних |
-| requestFilters.js | Обробка колекції заявок |
-
-### Контракти операцій
-
-- `getAll()` — отримання колекції заявок.
-- `getById(id)` — отримання заявки за ідентифікатором.
-- `createRequest(draft)` — створення заявки.
-- `updateRequest(id, draft)` — оновлення заявки.
-- `deleteRequest(id)` — видалення заявки.
-
-Операції зміни колекції повертають результат із полем `success`, а за необхідності — дані заявки, помилки валідації або повідомлення про помилку.
-
-### Принципи архітектури
-
-Єдиним власником колекції заявок є RequestsProvider. Компоненти інтерфейсу отримують дані через Context API. Чернетки форм зберігаються окремо від основної колекції. Оновлення та видалення виконуються без мутації початкового масиву.
-
-Для маршрутизації використовується createBrowserRouter, для захисту незбережених змін — useBlocker та beforeunload, для синхронізації фільтрів з URL — useSearchParams.
+### Контексти та хуки
+* **`useCarFilters(cars)`** — керує локальними фільтрами каталогу (`search`, `onlyAvailable`, `filteredCars`, `resetFilters`).
+* **`CarSelectionProvider` / `useCarSelection()`** — спільний стан вибраного автомобіля (`selectedCar`, `selectCar`, `clearSelection`) між каталогом і ательє.
+* **`RequestsProvider` / `useRequests()`** — єдиний власник колекції заявок із персистентністю в `localStorage` за ключем `aurelia_atelier_requests`. Контракт операцій:
+  * `getAll()` — отримання всіх заявок;
+  * `getById(id)` — пошук заявки за ідентифікатором;
+  * `createRequest(draft)` — валідація, нормалізація, генерація унікального ID (`AM-XXXXXX`) і збереження;
+  * `updateRequest(id, draft)` — валідація та оновлення без мутації початкового масиву;
+  * `deleteRequest(id)` — видалення заявки зі сховища.
+  Усі операції зміни колекції повертають об'єкт результату `{ success, request?, errors?, message? }`.
