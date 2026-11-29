@@ -78,6 +78,7 @@
 
 ## 4. Подальший розвиток
 
+* Налаштування проєкту в Firebase Console і ввімкнення `VITE_DATA_SOURCE=firebase` у `.env.local` для роботи з Cloud Firestore (реалізовано у `firebaseRequestService.js` та `firestore.rules`).
 * Підключення бойового серверного REST API (`VITE_DATA_SOURCE=api`) із відповідними ендпоїнтами `/requests`.
 * Додавання `.glb` моделей для *Lamborghini Revuelto* та *Rolls-Royce Ghost*.
 * Оптимізація розміру початкового JS-бандла через `React.lazy` для маршруту `/model/:slug`.

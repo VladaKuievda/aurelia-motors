@@ -56,7 +56,7 @@ main.jsx (CarSelectionProvider + RequestsProvider)
 | `DesignRequestPreview.jsx` | Синхронізація конфігуратора з `RequestForm` та створення заявки |
 | `RequestForm.jsx` | Спільна керована форма створення та редагування заявок із полями валідації |
 | `RequestsLayout.jsx`, `RequestsGate.jsx`, `RequestsListPage.jsx` | Шлюз стану завантаження/помилки (`loading`/`error`/`retry`), список заявок із фільтрацією й асинхронним видаленням |
-| `src/services/*` | Асинхронний сервісний шар (`mockRequestService` / `apiRequestService` через `requestService`, `requestContract`, `ServiceError`) |
+| `src/services/*` | Асинхронний сервісний шар (`mockRequestService` / `apiRequestService` / `firebaseRequestService` через `requestService`, `requestContract`, `ServiceError`) |
 | `RequestCreatePage.jsx`, `RequestDetailsPage.jsx`, `RequestEditPage.jsx` | Створення, перегляд деталей і редагування із захистом незбережених змін (`useBlocker`, `beforeunload`) |
 | `RequestFilters.jsx` | Панель пошуку, фільтрів та сортування заявок |
 | `requestValidation.js`, `requestFilters.js` | Єдині функції валідації, нормалізації, фільтрації та сортування |

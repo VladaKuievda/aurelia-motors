@@ -1,0 +1,20 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /requests/{requestId} {
+      allow read: if true;
+
+      allow create, update: if request.resource.data.name is string
+        && request.resource.data.name.size() >= 2
+        && request.resource.data.name.size() <= 60
+        && request.resource.data.email is string
+        && request.resource.data.carId is number
+        && request.resource.data.budget is number
+        && request.resource.data.budget >= 1000
+        && request.resource.data.budget <= 10000000;
+
+      allow delete: if true;
+    }
+  }
+}

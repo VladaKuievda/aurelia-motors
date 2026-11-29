@@ -78,10 +78,33 @@ docker compose down
 
 ---
 
+## Підключення Firebase (Cloud Firestore)
+
+За замовчуванням у [.env.example](.env.example) увімкнено автономний режим `VITE_DATA_SOURCE=mock` (`localStorage`). Щоб перемкнути заявки на **Cloud Firestore**:
+
+1. Створіть проєкт у [Firebase Console](https://console.firebase.google.com/), увімкніть **Firestore Database** та додайте Web-застосунок (`</>`).
+2. Скопіюйте `.env.example` у `.env.local` (ігнорується Git) і заповніть отримані параметри:
+
+```env
+VITE_DATA_SOURCE=firebase
+VITE_FIREBASE_API_KEY=...
+VITE_FIREBASE_AUTH_DOMAIN=...
+VITE_FIREBASE_PROJECT_ID=...
+VITE_FIREBASE_STORAGE_BUCKET=...
+VITE_FIREBASE_MESSAGING_SENDER_ID=...
+VITE_FIREBASE_APP_ID=...
+```
+
+3. Застосуйте правила доступу з [firestore.rules](firestore.rules) у вкладці **Firestore → Rules** (колекція `requests`).
+4. Перезапустіть сервер розробки (`npm run dev`).
+
+---
+
 ## Документація
 
 * [План розвитку проєкту](docs/project-plan.md)
 * [Компонентна архітектура](docs/component-architecture.md)
-* [Технічний звіт 3D-шоуруму (PDF)](docs/3D-Showroom-Report.pdf)
+* [Правила доступу Firestore](firestore.rules)
+* [Приклад змінних середовища](.env.example)
 
 > **Примітка:** інформація про автомобілі, ціни та заявки є демонстраційною й використовується в навчальних цілях.
