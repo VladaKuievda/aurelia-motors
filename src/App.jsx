@@ -1,12 +1,13 @@
 /*
  * Кореневий компонент AURELIA MOTORS.
- * Лабораторна робота №2.2.
- * Статичні, динамічні та вкладені маршрути.
+ * Лабораторна робота №3.1.
+ * Маршрутизація із захистом незбережених змін.
  */
 
 import {
-  BrowserRouter,
-  Routes,
+  createBrowserRouter,
+  createRoutesFromElements,
+  RouterProvider,
   Route,
   Navigate,
 } from "react-router-dom";
@@ -22,67 +23,74 @@ import RequestsLayout from "./pages/requests/RequestsLayout";
 import RequestsListPage from "./pages/requests/RequestsListPage";
 import RequestCreatePage from "./pages/requests/RequestCreatePage";
 import RequestEditPage from "./pages/requests/RequestEditPage";
+import RequestDetailsPage from "./pages/requests/RequestDetailsPage";
 
 import "./App.css";
 
-function App() {
-  return (
-    <BrowserRouter>
-      <Routes>
+// Створення маршрутизатора
+const router = createBrowserRouter(
+  createRoutesFromElements(
+    <>
+      {/* Основне компонування сайту */}
+      <Route path="/" element={<AppLayout />}>
 
-        {/* Основне компонування сайту */}
-        <Route path="/" element={<AppLayout />}>
+        <Route index element={<HomePage />} />
 
-          <Route index element={<HomePage />} />
+        <Route
+          path="catalog"
+          element={<CatalogPage />}
+        />
 
+        <Route
+          path="atelier"
+          element={<AtelierPage />}
+        />
+
+        {/* Вкладені маршрути заявок */}
+        <Route
+          path="requests"
+          element={<RequestsLayout />}
+        >
           <Route
-            path="catalog"
-            element={<CatalogPage />}
+            index
+            element={<RequestsListPage />}
           />
 
           <Route
-            path="atelier"
-            element={<AtelierPage />}
+            path="new"
+            element={<RequestCreatePage />}
           />
 
-          {/* Вкладені маршрути заявок */}
           <Route
-            path="requests"
-            element={<RequestsLayout />}
-          >
-            <Route
-              index
-              element={<RequestsListPage />}
-            />
+            path=":id"
+            element={<RequestDetailsPage />}
+          />
 
-            <Route
-              path="new"
-              element={<RequestCreatePage />}
-            />
-
-            <Route
-              path=":id/edit"
-              element={<RequestEditPage />}
-            />
-          </Route>
-
+          <Route
+            path=":id/edit"
+            element={<RequestEditPage />}
+          />
         </Route>
 
-        {/* Повноекранний 3D-шоурум */}
-        <Route
-          path="/model/:slug"
-          element={<ShowroomPage />}
-        />
+      </Route>
 
-        {/* Невідомі адреси */}
-        <Route
-          path="*"
-          element={<Navigate to="/" replace />}
-        />
+      {/* Повноекранний 3D-шоурум */}
+      <Route
+        path="/model/:slug"
+        element={<ShowroomPage />}
+      />
 
-      </Routes>
-    </BrowserRouter>
-  );
+      {/* Невідомі адреси */}
+      <Route
+        path="*"
+        element={<Navigate to="/" replace />}
+      />
+    </>
+  )
+);
+
+function App() {
+  return <RouterProvider router={router} />;
 }
 
 export default App;

@@ -1,52 +1,145 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 
-const STORAGE_KEY = "aurelia_atelier_requests";
+import { useRequests } from "../../context/RequestsContext";
+import RequestFilters from "../../components/requests/RequestFilters";
+import { filterRequests } from "../../utils/requestFilters";
 
-// Отримання збережених заявок
-function loadRequests() {
-  try {
-    const data = JSON.parse(
-      localStorage.getItem(STORAGE_KEY) || "[]"
-    );
-
-    return Array.isArray(data) ? data : [];
-  } catch {
-    return [];
-  }
-}
+// Допустимі параметри сортування
+const sortOptions = [
+  "newest",
+  "oldest",
+  "price-asc",
+  "price-desc",
+  "budget-asc",
+  "budget-desc",
+];
 
 export default function RequestsListPage() {
-  const [requests, setRequests] = useState(loadRequests);
+  // Спільна колекція заявок
+  const { requests, deleteRequest } = useRequests();
+
   const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+
+  // Параметри пошуку з URL
+  const [searchParams, setSearchParams] =
+    useSearchParams();
+
+  const query = searchParams.get("q") || "";
+  const car = searchParams.get("car") || "";
+
+  const rawConsultation =
+    searchParams.get("consultation");
+
+  const consultation =
+    ["yes", "no"].includes(rawConsultation)
+      ? rawConsultation
+      : "";
+
+  const rawSort = searchParams.get("sort");
+
+  const sort = sortOptions.includes(rawSort)
+    ? rawSort
+    : "newest";
+
+  // Унікальні назви автомобілів
+  const carOptions = [
+    ...new Set([
+      ...requests.map((request) => request.carName),
+      ...(car ? [car] : []),
+    ]),
+  ].filter(Boolean).sort();
+
+  // Результат одночасного застосування фільтрів
+  const visibleRequests = filterRequests(requests, {
+    query,
+    car,
+    consultation,
+    sort,
+  });
+
+  // Оновлення параметрів URL
+  function updateFilter(key, value) {
+    setSearchParams((previous) => {
+      const next = new URLSearchParams(previous);
+
+      if (!value || (key === "sort" && value === "newest")) {
+        next.delete(key);
+      } else {
+        next.set(key, value);
+      }
+
+      return next;
+    }, { replace: true });
+  }
+
+  // Скидання всіх фільтрів
+  function resetFilters() {
+    setSearchParams({}, { replace: true });
+  }
 
   // Видалення заявки
-  function deleteRequest(id) {
-    const updated = requests.filter(
-      (request) => request.id !== id
+  function handleDelete(id) {
+    setError("");
+    setMessage("");
+
+    const confirmed = window.confirm(
+      `Ви дійсно бажаєте видалити заявку #${id}?`
     );
 
-    try {
-      localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify(updated)
+    if (!confirmed) return;
+
+    const result = deleteRequest(id);
+
+    if (!result.success) {
+      setError(
+        result.message || "Не вдалося видалити заявку."
       );
 
-      setRequests(updated);
-      setError("");
-    } catch {
-      setError("Не вдалося видалити заявку.");
+      return;
     }
+
+    setMessage(`Заявку #${id} успішно видалено.`);
   }
 
   return (
     <div className="requests-content">
-      <p className="catalog-count">
-        Кількість заявок: {requests.length}
+
+      {/* Панель пошуку та фільтрації */}
+      {requests.length > 0 && (
+        <RequestFilters
+          query={query}
+          car={car}
+          consultation={consultation}
+          sort={sort}
+          carOptions={carOptions}
+          onChange={updateFilter}
+          onReset={resetFilters}
+        />
+      )}
+
+      {/* Кількість результатів */}
+      <p className="catalog-count" aria-live="polite">
+        Знайдено заявок: {visibleRequests.length}
+        {" із "}
+        {requests.length}
       </p>
 
-      {error && <p role="alert">{error}</p>}
+      {/* Повідомлення про результат */}
+      {error && (
+        <p className="request-error" role="alert">
+          {error}
+        </p>
+      )}
 
+      {message && (
+        <p className="request-success" role="status">
+          {message}
+        </p>
+      )}
+
+      {/* Порожня колекція */}
       {requests.length === 0 ? (
         <div className="request-card">
           <h3>У вас поки немає заявок</h3>
@@ -63,9 +156,32 @@ export default function RequestsListPage() {
             Створити першу заявку
           </Link>
         </div>
+
+      ) : visibleRequests.length === 0 ? (
+
+        /* Відсутність результатів пошуку */
+        <div className="request-card">
+          <h3>За заданими параметрами нічого не знайдено</h3>
+
+          <p>
+            Змініть пошуковий запит або скиньте фільтри.
+          </p>
+
+          <button
+            type="button"
+            className="request-button"
+            onClick={resetFilters}
+          >
+            Скинути фільтри
+          </button>
+        </div>
+
       ) : (
+
+        /* Відображення знайдених заявок */
         <div className="requests-list">
-          {requests.map((request) => (
+
+          {visibleRequests.map((request) => (
             <article
               className="request-card"
               key={request.id}
@@ -82,12 +198,31 @@ export default function RequestsListPage() {
               <p>Салон: {request.interior}</p>
               <p>Стиль: {request.style}</p>
 
+              <p>
+                Консультація:{" "}
+                {request.needConsultation ? "Так" : "Ні"}
+              </p>
+
+              <p>
+                Бюджет: $
+                {Number(request.budget ?? 0)
+                  .toLocaleString("en-US")}
+              </p>
+
               <h3>
-                ${(request.totalPrice ?? 0)
+                ${Number(request.totalPrice ?? 0)
                   .toLocaleString("en-US")}
               </h3>
 
               <div className="request-actions">
+
+                <Link
+                  className="request-button"
+                  to={`/requests/${request.id}`}
+                >
+                  Детальніше
+                </Link>
+
                 <Link
                   className="request-button"
                   to={`/requests/${request.id}/edit`}
@@ -98,13 +233,15 @@ export default function RequestsListPage() {
                 <button
                   type="button"
                   className="request-button"
-                  onClick={() => deleteRequest(request.id)}
+                  onClick={() => handleDelete(request.id)}
                 >
                   Видалити
                 </button>
+
               </div>
             </article>
           ))}
+
         </div>
       )}
     </div>

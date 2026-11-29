@@ -1,39 +1,31 @@
 /*
- * Інтерактивна форма оформлення заявки AURELIA ATELIER.
- * Автоматично синхронізується з обраною 3D конфігурацією
- * та зберігає надіслані заявки у localStorage.
+ * Оформлення заявки AURELIA ATELIER.
+ * Синхронізація з 3D-конфігуратором.
+ * Збереження через спільний контекст заявок.
  */
 
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import RequestForm from "../requests/RequestForm";
+import { useRequests } from "../../context/RequestsContext";
 
-const STORAGE_KEY = "aurelia_atelier_requests";
-
+// Початкові значення полів форми
 const initialDraft = {
   name: "",
   email: "",
+  budget: "",
   customStyle: "",
   monogram: "",
   description: "",
   needConsultation: false,
 };
 
-const styleNames = {
-  minimal: "Minimal Signature",
-  gold: "Golden Edition",
-  personal: "Personal Monogram",
-  custom: "Власна ідея",
+// Відповідність назв пакетів кодам конфігуратора
+const styleCodes = {
+  "Minimal Signature": "minimal",
+  "Golden Edition": "gold",
+  "Personal Monogram": "personal",
 };
-
-function loadSavedRequests() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
 
 export default function DesignRequestPreview({
   car,
@@ -44,117 +36,95 @@ export default function DesignRequestPreview({
   totalPrice,
 }) {
   const navigate = useNavigate();
-  
+
+  // Отримуємо спільну колекцію та операцію створення
+  const { requests, createRequest } = useRequests();
+
+  // Локальна чернетка форми
   const [draft, setDraft] = useState({ ...initialDraft });
   const [errorMsg, setErrorMsg] = useState("");
-  const [submittedRequest, setSubmittedRequest] = useState(null);
-  const [savedRequests, setSavedRequests] = useState(loadSavedRequests);
 
-  const activeStyleValue = selectedSignature
-    ? selectedSignature.code
-    : draft.customStyle;
+  // Поточний пакет персоналізації
+  const activeStyle =
+    selectedSignature?.name ||
+    draft.customStyle ||
+    "Індивідуальний підбір";
 
+  // Об'єднуємо чернетку з параметрами конфігуратора
+  const requestDraft = {
+    carId: car.id,
+    carName: `${car.brand} ${car.model}`,
+    exterior: selectedExterior?.name || "Заводський колір",
+    interior: selectedInterior?.name || "Midnight Black",
+    style: activeStyle,
+    totalPrice,
+    name: draft.name,
+    email: draft.email,
+    budget: draft.budget,
+    monogram: draft.monogram,
+    description: draft.description,
+    needConsultation: draft.needConsultation,
+  };
+
+  // Оновлення окремого поля
   function updateField(field, value) {
-    setDraft((prev) => ({ ...prev, [field]: value }));
-    if (errorMsg) setErrorMsg("");
+    setDraft((prev) => ({
+      ...prev,
+      [field]: value,
+    }));
+
+    setErrorMsg("");
   }
 
-  function persistRequests(nextList) {
-  try {
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify(nextList)
-    );
-
-    setSavedRequests(nextList);
-    return true;
-  } catch {
-    setErrorMsg("Не вдалося зберегти зміни.");
-    return false;
-  }
-}
-
+  // Синхронізація стилю з 3D-конфігуратором
   function handleStyleChange(value) {
-    if (value === "minimal" || value === "gold" || value === "personal") {
-      onSelectSignatureCode(value);
+    const code = styleCodes[value];
+
+    if (code) {
+      onSelectSignatureCode(code);
       updateField("customStyle", "");
     } else {
       onSelectSignatureCode(null);
-      updateField("customStyle", value);
+
+      updateField(
+        "customStyle",
+        value === "Власна ідея" ? value : ""
+      );
     }
   }
 
+  // Очищення контактних полів
   function resetForm() {
     setDraft({ ...initialDraft });
     setErrorMsg("");
-    setSubmittedRequest(null);
   }
 
-  function handleSubmit(event) {
-    event.preventDefault();
+  // Створення заявки через спільний контекст
+function handleSubmit(data) {
+  const result = createRequest(data);
 
-    const cleanName = draft.name.trim();
-    const cleanEmail = draft.email.trim();
-    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!result.success) {
+    setErrorMsg(
+      result.message ||
+      Object.values(result.errors || {}).join(" ") ||
+      "Не вдалося створити заявку."
+    );
 
-    if (!cleanName) {
-      setErrorMsg("Будь ласка, вкажіть ваше ім'я.");
-      return;
-    }
+    return;
+  }
 
-    if (!emailPattern.test(cleanEmail)) {
-      setErrorMsg("Будь ласка, введіть коректну електронну пошту.");
-      return;
-    }
-
-    const newRequest = {
-      id: `AM-${crypto.randomUUID().slice(0, 6).toUpperCase()}`,
-      createdAt: new Date().toLocaleString("uk-UA", {
-        day: "2-digit",
-        month: "2-digit",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-      }),
-      carName: `${car.brand} ${car.model}`,
-      exterior: selectedExterior?.name || "Заводський колір",
-      interior: selectedInterior?.name || "Midnight Black",
-      style: styleNames[activeStyleValue] || "Індивідуальний підбір",
-      monogram: activeStyleValue === "personal" ? draft.monogram.trim().toUpperCase() : "",
-      totalPrice,
-      name: cleanName,
-      email: cleanEmail,
-      description: draft.description.trim(),
-      needConsultation: draft.needConsultation,
-    };
-
-    // Збереження нової заявки
-if (!persistRequests([newRequest, ...savedRequests])) {
-  return;
+  navigate(`/requests/${result.request.id}`, {
+    state: {
+      message: `Заявку #${result.request.id} успішно створено.`,
+    },
+  });
 }
-
-setSubmittedRequest(newRequest);
-setErrorMsg("");
-
-setDraft((prev) => ({
-  ...initialDraft,
-  customStyle: prev.customStyle,
-}));
-
-// Програмний перехід до списку заявок
-navigate("/requests");
-  }
-
-  function deleteRequest(id) {
-    persistRequests(savedRequests.filter((item) => item.id !== id));
-  }
-
   return (
     <section
       className="design-request"
       aria-labelledby="design-request-title"
     >
-      {/* Ліва колонка: заголовок + поточна конфігурація */}
+      {/* Ліва колонка: поточна конфігурація */}
       <div className="design-request-sidebar">
         <div className="design-request-heading">
           <span>PRIVATE DESIGN SERVICE</span>
@@ -164,13 +134,16 @@ navigate("/requests");
           </h3>
 
           <p>
-            Усі обрані параметри 3D конфігуратора автоматично додаються до
-            вашої заявки для головного дизайнера Aurelia Atelier.
+            Усі обрані параметри 3D конфігуратора
+            автоматично додаються до вашої заявки
+            для головного дизайнера Aurelia Atelier.
           </p>
         </div>
 
         <div className="design-summary" aria-live="polite">
-          <span className="selected-car-label">YOUR DESIGN SUMMARY</span>
+          <span className="selected-car-label">
+            YOUR DESIGN SUMMARY
+          </span>
 
           <h3>Конфігурація проєкту</h3>
 
@@ -181,30 +154,42 @@ navigate("/requests");
 
           <p className="summary-swatch-line">
             <strong>Колір кузова: </strong>
+
             <span className="summary-inline-val">
               <i
                 className="feature-swatch-dot"
-                style={{ backgroundColor: selectedExterior?.hex || "#444952" }}
+                style={{
+                  backgroundColor:
+                    selectedExterior?.hex || "#444952",
+                }}
               />
-              {selectedExterior?.name || "Заводський колір"}
+
+              {requestDraft.exterior}
             </span>
           </p>
 
           <p className="summary-swatch-line">
             <strong>Салон: </strong>
+
             <span className="summary-inline-val">
               <i
                 className="feature-swatch-dot"
-                style={{ backgroundColor: selectedInterior?.hex || "#171717" }}
+                style={{
+                  backgroundColor:
+                    selectedInterior?.hex || "#171717",
+                }}
               />
-              {selectedInterior?.name || "Midnight Black"}
+
+              {requestDraft.interior}
             </span>
           </p>
 
           <p>
             <strong>Пакет / стиль: </strong>
-            {styleNames[activeStyleValue] || "Не вибрано"}
-            {activeStyleValue === "personal" && draft.monogram.trim()
+            {activeStyle}
+
+            {activeStyle === "Personal Monogram" &&
+            draft.monogram.trim()
               ? ` (${draft.monogram.trim().toUpperCase()})`
               : ""}
           </p>
@@ -215,164 +200,45 @@ navigate("/requests");
           </p>
 
           <p>
+            <strong>Запланований бюджет: </strong>
+
+            {draft.budget
+              ? `$${Number(draft.budget).toLocaleString("en-US")}`
+              : "Не вказано"}
+          </p>
+
+          <p>
             <strong>Консультація: </strong>
             {draft.needConsultation ? "Так" : "Ні"}
           </p>
         </div>
       </div>
 
-      {/* Права колонка: активна форма та збережені заявки */}
+      {/* Права колонка: спільна керована форма */}
       <div className="design-request-main">
-        <form className="design-request-form" onSubmit={handleSubmit} noValidate>
-          <div className="form-row">
-            <div className="form-field">
-              <label htmlFor="client-name">Ваше ім&apos;я *</label>
+        <RequestForm
+          draft={requestDraft}
+          onChange={updateField}
+          onStyleChange={handleStyleChange}
+          onSubmit={handleSubmit}
+          onCancel={resetForm}
+          mode="create"
+          errorMessage={errorMsg}
+        />
 
-              <input
-                id="client-name"
-                type="text"
-                placeholder="Введіть ім'я"
-                value={draft.name}
-                onChange={(e) => updateField("name", e.target.value)}
-              />
-            </div>
+        {/* Перехід до збережених заявок */}
+        <div className="saved-requests-section">
+          <h4>
+            Ваші оформлені заявки ({requests.length})
+          </h4>
 
-            <div className="form-field">
-              <label htmlFor="client-email">Електронна пошта *</label>
-
-              <input
-                id="client-email"
-                type="email"
-                placeholder="example@email.com"
-                value={draft.email}
-                onChange={(e) => updateField("email", e.target.value)}
-              />
-            </div>
-          </div>
-
-          <div className="form-row">
-            <div className="form-field">
-              <label htmlFor="design-style">Бажаний стиль оформлення</label>
-
-              <select
-                id="design-style"
-                value={activeStyleValue}
-                onChange={(e) => handleStyleChange(e.target.value)}
-              >
-                <option value="">Без додаткового пакета</option>
-                <option value="minimal">Minimal Signature (+$2,800)</option>
-                <option value="gold">Golden Edition (+$7,500)</option>
-                <option value="personal">Personal Monogram (+$4,200)</option>
-                <option value="custom">Власна ідея</option>
-              </select>
-            </div>
-
-            {activeStyleValue === "personal" && (
-              <div className="form-field">
-                <label htmlFor="design-monogram">
-                  Ініціали монограми (до 4 символів)
-                </label>
-
-                <input
-                  id="design-monogram"
-                  type="text"
-                  maxLength={4}
-                  placeholder="Напр.: A.M."
-                  value={draft.monogram}
-                  onChange={(e) => updateField("monogram", e.target.value)}
-                />
-              </div>
-            )}
-          </div>
-
-          <div className="form-field">
-            <label htmlFor="design-description">
-              Додаткові побажання для дизайнера
-            </label>
-
-            <textarea
-              id="design-description"
-              rows={4}
-              placeholder="Наприклад: матове захисне покриття, контрастна строчка на кермі або гравіювання..."
-              value={draft.description}
-              onChange={(e) => updateField("description", e.target.value)}
-            />
-          </div>
-
-          <label className="design-consultation">
-            <input
-              type="checkbox"
-              checked={draft.needConsultation}
-              onChange={(e) => updateField("needConsultation", e.target.checked)}
-            />
-            Потрібна індивідуальна відео-консультація з дизайнером
-          </label>
-
-          {errorMsg && (
-            <div className="form-error" role="alert">
-              {errorMsg}
-            </div>
-          )}
-
-          {submittedRequest && (
-            <div className="form-success" role="status">
-              <strong>Заявку #{submittedRequest.id} прийнято!</strong>{" "}
-              Конфігурацію {submittedRequest.carName} на суму $
-              {submittedRequest.totalPrice.toLocaleString("en-US")} збережено
-              для {submittedRequest.name}.
-            </div>
-          )}
-
-          <div className="form-actions">
-            <button type="submit" className="form-submit">
-              Надіслати заявку в ательє
-            </button>
-
-            <button
-              type="button"
-              className="form-reset"
-              onClick={resetForm}
-            >
-              Очистити поля
-            </button>
-          </div>
-        </form>
-
-        {/* Список оформлених та збережених заявок */}
-        {savedRequests.length > 0 && (
-          <div className="saved-requests-section">
-            <h4>Ваші оформлені заявки ({savedRequests.length})</h4>
-
-            <div className="saved-requests-list">
-              {savedRequests.map((req) => (
-                <article className="saved-request-card" key={req.id}>
-                  <div className="saved-request-top">
-                    <span className="saved-request-id">
-                      #{req.id} · {req.createdAt}
-                    </span>
-                    <button
-                      type="button"
-                      className="saved-request-delete"
-                      onClick={() => deleteRequest(req.id)}
-                    >
-                      Видалити
-                    </button>
-                  </div>
-
-                  <strong>{req.carName}</strong>
-                  <p>
-                    {req.exterior} · Салон: {req.interior} · {req.style}
-                    {req.monogram ? ` (${req.monogram})` : ""}
-                  </p>
-                  <div className="saved-request-footer">
-                    <span>Клієнт: {req.name}</span>
-                    <strong>${(req.totalPrice ?? 0).toLocaleString("en-US")}</strong>
-                  </div>
-                </article>
-              ))}
-            </div>
-          </div>
-        )}
+          <Link
+            to="/requests"
+            className="form-reset"
+          >
+            Переглянути всі заявки
+          </Link>
+        </div>
       </div>
     </section>
   );

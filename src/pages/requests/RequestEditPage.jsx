@@ -1,32 +1,27 @@
-import { useState } from "react";
+import {
+  useEffect,
+  useState,
+  useRef,
+} from "react";
+
 import {
   useParams,
   useNavigate,
+  useBlocker,
   Link,
 } from "react-router-dom";
 
-const STORAGE_KEY = "aurelia_atelier_requests";
+import { useRequests } from "../../context/RequestsContext";
+import RequestForm from "../../components/requests/RequestForm";
 
-function loadRequests() {
-  try {
-    const data = JSON.parse(
-      localStorage.getItem(STORAGE_KEY) || "[]"
-    );
-
-    return Array.isArray(data) ? data : [];
-  } catch {
-    return [];
-  }
-}
-
+// Сторінка редагування заявки
 export default function RequestEditPage() {
-  // Отримання номера заявки з URL
   const { id } = useParams();
+  const { getById } = useRequests();
 
-  const request = loadRequests().find(
-    (item) => item.id === id
-  );
+  const request = getById(id);
 
+  // Обробка неіснуючої заявки
   if (!request) {
     return (
       <div className="request-card">
@@ -44,67 +39,138 @@ export default function RequestEditPage() {
     );
   }
 
-  return <RequestEditForm key={id} request={request} />;
+  return (
+    <RequestEditForm
+      key={id}
+      request={request}
+    />
+  );
 }
 
-// Форма редагування наявної заявки
+// Компонент редагування
 function RequestEditForm({ request }) {
   const navigate = useNavigate();
+  const { updateRequest } = useRequests();
 
-  const [draft, setDraft] = useState({
-    name: request.name,
-    email: request.email,
+  // Початкові дані заявки
+  const [initialDraft] = useState(() => ({
+    ...request,
+    budget: String(request.budget ?? ""),
+    monogram: request.monogram || "",
     description: request.description || "",
-    needConsultation: request.needConsultation || false,
+    needConsultation: Boolean(request.needConsultation),
+  }));
+
+  // Локальна чернетка
+  const [draft, setDraft] = useState({
+    ...initialDraft,
   });
 
   const [error, setError] = useState("");
 
+  // Дозвіл переходу після збереження або скасування
+  const allowNavigation = useRef(false);
+
+  // Перевірка незбережених змін
+  const isDirty =
+    JSON.stringify(draft) !==
+    JSON.stringify(initialDraft);
+
+  // Блокування переходів між сторінками
+  const blocker = useBlocker(
+    () => isDirty && !allowNavigation.current
+  );
+
+  // Підтвердження переходу
+  useEffect(() => {
+    if (blocker.state === "blocked") {
+      const confirmed = window.confirm(
+        "Ви маєте незбережені зміни. Залишити сторінку?"
+      );
+
+      if (confirmed) {
+        blocker.proceed();
+      } else {
+        blocker.reset();
+      }
+    }
+  }, [blocker]);
+
+  // Захист при оновленні або закритті сторінки
+  useEffect(() => {
+    if (!isDirty) return;
+
+    function handleBeforeUnload(event) {
+      if (allowNavigation.current) return;
+
+      event.preventDefault();
+      event.returnValue = "";
+    }
+
+    window.addEventListener(
+      "beforeunload",
+      handleBeforeUnload
+    );
+
+    return () => {
+      window.removeEventListener(
+        "beforeunload",
+        handleBeforeUnload
+      );
+    };
+  }, [isDirty]);
+
+  // Оновлення полів чернетки
   function updateField(field, value) {
     setDraft((prev) => ({
       ...prev,
       [field]: value,
     }));
+
+    setError("");
   }
 
   // Збереження змін
-  function handleSubmit(event) {
-    event.preventDefault();
+  function handleSubmit(data) {
+    const result = updateRequest(request.id, data);
 
-    if (!draft.name.trim()) {
-      setError("Вкажіть ім'я клієнта.");
-      return;
-    }
-
-    const requests = loadRequests();
-
-    if (!requests.some((item) => item.id === request.id)) {
-      setError("Заявку більше не знайдено.");
-      return;
-    }
-
-    const updated = requests.map((item) =>
-      item.id === request.id
-        ? {
-            ...item,
-            ...draft,
-            name: draft.name.trim(),
-            email: draft.email.trim(),
-          }
-        : item
-    );
-
-    try {
-      localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify(updated)
+    if (!result.success) {
+      setError(
+        result.message ||
+        Object.values(result.errors || {}).join(" ") ||
+        "Не вдалося зберегти зміни."
       );
 
-      // Повернення до списку після збереження
-      navigate("/requests");
-    } catch {
-      setError("Не вдалося зберегти зміни.");
+      return;
     }
+
+    // Після успішного збереження
+    // підтвердження виходу не потрібне
+    allowNavigation.current = true;
+
+    navigate(`/requests/${request.id}`, {
+      state: {
+        message: "Зміни успішно збережено.",
+      },
+    });
+  }
+
+  // Скасування редагування
+  function handleCancel() {
+    if (
+      isDirty &&
+      !window.confirm(
+        "Ви маєте незбережені зміни. Скасувати редагування?"
+      )
+    ) {
+      return false;
+    }
+
+    allowNavigation.current = true;
+
+    navigate(`/requests/${request.id}`);
+
+    return true;
   }
 
   return (
@@ -121,93 +187,28 @@ function RequestEditForm({ request }) {
       <p>Салон: {request.interior}</p>
       <p>Стиль: {request.style}</p>
 
-      <form
-        className="design-request-form"
+      <h3>
+        ${Number(request.totalPrice ?? 0)
+          .toLocaleString("en-US")}
+      </h3>
+
+      {/* Попередження про незбережені зміни */}
+      {isDirty && (
+        <p className="request-unsaved">
+          Ви маєте незбережені зміни
+        </p>
+      )}
+
+      {/* Спільна форма */}
+      <RequestForm
+        draft={draft}
+        onChange={updateField}
         onSubmit={handleSubmit}
-      >
-        <div className="form-field">
-          <label htmlFor="edit-name">Ваше ім'я</label>
+        onCancel={handleCancel}
+        mode="edit"
+        errorMessage={error}
+      />
 
-          <input
-            id="edit-name"
-            type="text"
-            required
-            value={draft.name}
-            onChange={(e) =>
-              updateField("name", e.target.value)
-            }
-          />
-        </div>
-
-        <div className="form-field">
-          <label htmlFor="edit-email">
-            Електронна пошта
-          </label>
-
-          <input
-            id="edit-email"
-            type="email"
-            required
-            value={draft.email}
-            onChange={(e) =>
-              updateField("email", e.target.value)
-            }
-          />
-        </div>
-
-        <div className="form-field">
-          <label htmlFor="edit-description">
-            Побажання для дизайнера
-          </label>
-
-          <textarea
-            id="edit-description"
-            rows={4}
-            value={draft.description}
-            onChange={(e) =>
-              updateField("description", e.target.value)
-            }
-          />
-        </div>
-
-        <label className="design-consultation">
-          <input
-            type="checkbox"
-            checked={draft.needConsultation}
-            onChange={(e) =>
-              updateField(
-                "needConsultation",
-                e.target.checked
-              )
-            }
-          />
-
-          Потрібна консультація з дизайнером
-        </label>
-
-        {error && (
-          <p className="form-error" role="alert">
-            {error}
-          </p>
-        )}
-
-        <div className="form-actions">
-          <button
-            type="submit"
-            className="form-submit"
-          >
-            Зберегти зміни
-          </button>
-
-          <button
-            type="button"
-            className="form-reset"
-            onClick={() => navigate("/requests")}
-          >
-            Скасувати
-          </button>
-        </div>
-      </form>
     </div>
   );
 }
