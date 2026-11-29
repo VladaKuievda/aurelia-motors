@@ -1,22 +1,31 @@
+import { NavLink } from "react-router-dom";
 
-// Навігаційні пункти винесені в окремий масив
+// Основні пункти навігації
 const menuItems = [
-  { label: "Головна", href: "#home" },
-  { label: "Автомобілі", href: "#catalog" },
-  { label: "AURELIA ATELIER", href: "#atelier" },
-  { label: "Контакти", href: "#contact" },
+  { label: "Головна", to: "/" },
+  { label: "Автомобілі", to: "/catalog" },
+  { label: "AURELIA ATELIER", to: "/atelier" },
+  { label: "Заявки", to: "/requests" },
 ];
 
-
-// Повторно використовуваний компонент навігації
+// Компонент навігаційного меню
 export default function Navigation({ items = menuItems }) {
   return (
     <nav className="site-nav" aria-label="Основна навігація">
       {items.map((item) => (
-        <a key={item.href} href={item.href}>
+        <NavLink
+          key={item.to}
+          to={item.to}
+          end={item.to === "/"}
+          className={({ isActive }) =>
+            isActive ? "nav-active" : ""
+          }
+        >
           {item.label}
-        </a>
+        </NavLink>
       ))}
+
+      <a href="#contact">Контакти</a>
     </nav>
   );
 }

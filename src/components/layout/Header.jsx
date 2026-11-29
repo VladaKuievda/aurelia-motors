@@ -1,24 +1,30 @@
-
+import { Link } from "react-router-dom";
 import Navigation from "./Navigation";
 
-// Спільна шапка для всіх сторінок AURELIA MOTORS
+// Спільна шапка сайту AURELIA MOTORS
 export default function Header() {
   return (
     <header className="site-header">
-      <a className="brand" href="#home" aria-label="AURELIA MOTORS — головна">
+
+      <Link
+        className="brand"
+        to="/"
+        aria-label="AURELIA MOTORS — головна"
+      >
         <span className="brand-symbol">A</span>
 
         <span className="brand-text">
           <strong>AURELIA</strong>
           <small>MOTORS</small>
         </span>
-      </a>
+      </Link>
 
       <Navigation />
 
-      <a className="header-cta" href="#atelier">
+      <Link className="header-cta" to="/atelier">
         AURELIA ATELIER
-      </a>
+      </Link>
+
     </header>
   );
 }

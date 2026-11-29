@@ -5,6 +5,7 @@
  */
 
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 
 const STORAGE_KEY = "aurelia_atelier_requests";
 
@@ -42,6 +43,8 @@ export default function DesignRequestPreview({
   onSelectSignatureCode,
   totalPrice,
 }) {
+  const navigate = useNavigate();
+  
   const [draft, setDraft] = useState({ ...initialDraft });
   const [errorMsg, setErrorMsg] = useState("");
   const [submittedRequest, setSubmittedRequest] = useState(null);
@@ -57,13 +60,19 @@ export default function DesignRequestPreview({
   }
 
   function persistRequests(nextList) {
+  try {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify(nextList)
+    );
+
     setSavedRequests(nextList);
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(nextList));
-    } catch {
-      // Ігноруємо помилку квоти сховища браузера
-    }
+    return true;
+  } catch {
+    setErrorMsg("Не вдалося зберегти зміни.");
+    return false;
   }
+}
 
   function handleStyleChange(value) {
     if (value === "minimal" || value === "gold" || value === "personal") {
@@ -119,13 +128,21 @@ export default function DesignRequestPreview({
       needConsultation: draft.needConsultation,
     };
 
-    persistRequests([newRequest, ...savedRequests]);
-    setSubmittedRequest(newRequest);
-    setErrorMsg("");
-    setDraft((prev) => ({
-      ...initialDraft,
-      customStyle: prev.customStyle,
-    }));
+    // Збереження нової заявки
+if (!persistRequests([newRequest, ...savedRequests])) {
+  return;
+}
+
+setSubmittedRequest(newRequest);
+setErrorMsg("");
+
+setDraft((prev) => ({
+  ...initialDraft,
+  customStyle: prev.customStyle,
+}));
+
+// Програмний перехід до списку заявок
+navigate("/requests");
   }
 
   function deleteRequest(id) {

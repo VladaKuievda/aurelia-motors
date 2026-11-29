@@ -1610,3 +1610,111 @@
   flex-wrap: wrap;
 }
 
+/* Активний пункт навігаційного меню */
+.site-nav a.nav-active {
+  color: #d4af6a;
+  position: relative;
+}
+
+.site-nav a.nav-active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -8px;
+  height: 2px;
+  background: #d4af6a;
+}
+
+/* Видимий фокус при керуванні клавіатурою */
+.site-nav a:focus-visible {
+  outline: 1px solid #d4af6a;
+  outline-offset: 5px;
+}
+
+/* =====================================
+   AURELIA MOTORS — персональні замовлення
+===================================== */
+
+.requests-page {
+  max-width: 1600px;
+  min-height: 75vh;
+  margin: 0 auto;
+  padding: 80px 5%;
+}
+
+.requests-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 35px 0;
+}
+
+.requests-nav a,
+.request-button {
+  display: inline-block;
+  padding: 12px 22px;
+  border: 1px solid #cba76a;
+  background: transparent;
+  color: #cba76a;
+  text-decoration: none;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+.requests-nav a.active,
+.requests-nav a:hover,
+.request-button:hover {
+  background: #cba76a;
+  color: #111;
+}
+
+.requests-list {
+  display: grid;
+  grid-template-columns:
+    repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+  gap: 24px;
+}
+
+.request-card {
+  padding: 30px;
+  background: #191b1e;
+  border: 1px solid #333;
+  border-radius: 12px;
+}
+
+.request-card h3 {
+  color: #e6c58c;
+  margin: 15px 0;
+}
+
+.request-card p {
+  color: #aaa;
+  line-height: 1.8;
+}
+
+.request-number {
+  color: #cba76a !important;
+  font-size: 12px;
+  letter-spacing: 3px;
+}
+
+.request-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.request-edit {
+  max-width: 850px;
+  margin: 0 auto;
+}
+
+.request-edit form {
+  margin-top: 30px;
+}
+
+.request-edit .form-field {
+  margin-bottom: 20px;
+}

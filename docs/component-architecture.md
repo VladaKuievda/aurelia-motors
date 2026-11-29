@@ -173,3 +173,31 @@ AURELIA MOTORS.
 - Скидання фільтрів не змінює вибраний автомобіль.
 - Після перезавантаження сторінки стан повертається до початкового.
 - Дані заявки не надсилаються на сервер.
+
+## Архітектура маршрутизації
+
+Для організації навігації використовується React Router.
+
+| Маршрут | Компонент |
+|---|---|
+| / | HomePage |
+| /catalog | CatalogPage |
+| /atelier | AtelierPage |
+| /model/:slug | ShowroomPage |
+| /requests | RequestsListPage |
+| /requests/new | RequestCreatePage |
+| /requests/:id/edit | RequestEditPage |
+| * | Navigate |
+
+AppLayout забезпечує спільне компонування сторінок.
+RequestsLayout забезпечує вкладену навігацію заявок.
+
+Використані засоби React Router:
+- BrowserRouter;
+- Routes та Route;
+- Link та NavLink;
+- Outlet;
+- Navigate;
+- useParams;
+- useNavigate;
+- useSearchParams.

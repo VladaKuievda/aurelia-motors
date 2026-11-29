@@ -1,11 +1,40 @@
-import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 
-// Власний хук для пошуку та фільтрації автомобілів
+// Власний хук пошуку та фільтрації автомобілів через URL
 export default function useCarFilters(cars) {
-  const [search, setSearch] = useState("");
-  const [onlyAvailable, setOnlyAvailable] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  // Формування списку за умовами пошуку
+  // Отримання параметрів з URL
+  const search = searchParams.get("q") || "";
+  const onlyAvailable = searchParams.get("available") === "1";
+
+  // Оновлення пошукового запиту
+  function setSearch(value) {
+    const params = new URLSearchParams(searchParams);
+
+    if (value) {
+      params.set("q", value);
+    } else {
+      params.delete("q");
+    }
+
+    setSearchParams(params, { replace: true });
+  }
+
+  // Оновлення фільтра доступності
+  function setOnlyAvailable(value) {
+    const params = new URLSearchParams(searchParams);
+
+    if (value) {
+      params.set("available", "1");
+    } else {
+      params.delete("available");
+    }
+
+    setSearchParams(params);
+  }
+
+  // Фільтрація автомобілів
   const filteredCars = cars.filter((car) => {
     const fullName = `${car.brand} ${car.model}`.toLowerCase();
 
@@ -21,8 +50,12 @@ export default function useCarFilters(cars) {
 
   // Скидання фільтрів
   function resetFilters() {
-    setSearch("");
-    setOnlyAvailable(false);
+    const params = new URLSearchParams(searchParams);
+
+    params.delete("q");
+    params.delete("available");
+
+    setSearchParams(params);
   }
 
   return {
@@ -34,4 +67,3 @@ export default function useCarFilters(cars) {
     resetFilters,
   };
 }
-
